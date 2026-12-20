@@ -52,7 +52,14 @@ switch ($accion) {
         $tipo = in_array($tipo, ["FACTURA", "BOLETA"], true) ? $tipo : null;
         $resp = ControladorComprobantes::ctrEmitir($idVenta, $tipo);
         if ($resp["codigo"] !== 200) {
-            jsonError($resp["msg"], $resp["codigo"], ["id" => $resp["id"] ?? null, "estado" => $resp["estado"] ?? null]);
+            jsonError($resp["msg"], $resp["codigo"], [
+                "id" => $resp["id"] ?? null,
+                "estado" => $resp["estado"] ?? null,
+                "enlace" => $resp["enlace"] ?? null,
+                "pdf" => $resp["pdf"] ?? null,
+                "xml" => $resp["xml"] ?? null,
+                "cdr" => $resp["cdr"] ?? null,
+            ]);
         }
         jsonOk($resp);
 

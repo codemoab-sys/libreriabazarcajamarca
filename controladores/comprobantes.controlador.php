@@ -125,7 +125,11 @@ class ControladorComprobantes
         if ($existente) {
             if ($existente["estado"] === "EMITIDA") {
                 return ["codigo" => 409, "msg" => "Esta venta ya tiene un comprobante emitido.",
-                        "id" => (int)$existente["id"], "estado" => $existente["estado"]];
+                        "id" => (int)$existente["id"], "estado" => $existente["estado"],
+                        "enlace" => $existente["enlace"] ?? null,
+                        "pdf" => $existente["enlace_del_pdf"] ?? null,
+                        "xml" => $existente["enlace_del_xml"] ?? null,
+                        "cdr" => $existente["enlace_del_cdr"] ?? null];
             }
             if ($existente["estado"] === "ANULADA") {
                 return ["codigo" => 409, "msg" => "Esta venta tiene un comprobante anulado.",
@@ -387,6 +391,10 @@ class ControladorComprobantes
             "msg" => $mensaje,
             "id" => $idComprobante,
             "estado" => $estado,
+            "enlace" => $enlace,
+            "pdf" => $pdf,
+            "xml" => $xml,
+            "cdr" => $cdr,
         ];
     }
 

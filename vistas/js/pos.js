@@ -1086,50 +1086,44 @@ MODULO: PUNTO DE VENTA (POS)
 
     postComprobantes({ accion: 'emitir', id_venta: idVenta, tipo: tipo })
       .done(function (r) {
-        if (r && r.ok) {
-          var ticketUrl = 'index.php?ruta=ticket&id=' + idVenta;
-          Swal.fire({
-            title: 'Venta registrada',
-            html: textoVenta + '<br><br><strong>Comprobante emitido por la OSE:</strong> '
-              + (r.enlace || r.pdf || r.msg),
-            icon: 'success',
-            showCancelButton: !!r.pdf,
-            confirmButtonText: r.pdf ? 'Abrir PDF' : 'Abrir ticket',
-            cancelButtonText: r.pdf ? 'Abrir ticket' : undefined
-          }).then(function (res) {
-            if (r.pdf) {
-              window.open(res && res.value ? r.pdf : ticketUrl, '_blank');
-            } else {
-              window.open(ticketUrl, '_blank');
-            }
-            $('#buscarProductoPOS').focus();
-          });
-        } else {
-          /* La venta esta registrada aunque el comprobante no se haya emitido. */
-          Swal.fire({
-            title: 'Venta registrada, comprobante pendiente',
-            html: textoVenta + '<br><br>' + ((r && r.msg) || 'No se pudo emitir el comprobante.')
-              + '<br><br>Puedes emitirlo o verificarlo desde el módulo Comprobantes.',
-            icon: 'warning',
-            confirmButtonText: 'Abrir ticket'
-          }).then(function () {
-            window.open('index.php?ruta=ticket&id=' + idVenta, '_blank');
-            $('#buscarProductoPOS').focus();
-          });
-        }
+        mostrarResultadoEmision(idVenta, textoVenta, r || {}, !!(r && r.ok));
       })
       .fail(function (xhr) {
-        var rr = respuesta(xhr);
-        Swal.fire({
-          title: 'Venta registrada, comprobante pendiente',
-          html: textoVenta + '<br><br>' + (rr.msg || 'No se pudo emitir el comprobante.'),
-          icon: 'warning',
-          confirmButtonText: 'Abrir ticket'
-        }).then(function () {
-          window.open('index.php?ruta=ticket&id=' + idVenta, '_blank');
-          $('#buscarProductoPOS').focus();
-        });
+        mostrarResultadoEmision(idVenta, textoVenta, respuesta(xhr), false);
       });
+  }
+
+  function mostrarResultadoEmision(idVenta, textoVenta, r, emitido) {
+    var pdf = typeof r.pdf === 'string' ? r.pdf.trim() : '';
+    if (!/^https?:\/\//i.test(pdf)) pdf = '';
+
+    var rechazado = r.estado === 'RECHAZADA';
+    var titulo = emitido
+      ? 'Venta registrada'
+      : (rechazado
+        ? 'Venta registrada, comprobante rechazado'
+        : 'Venta registrada, comprobante pendiente');
+    var mensaje = textoVenta + '<br><br>'
+      + (r.msg || 'No se pudo emitir el comprobante.');
+
+    if (rechazado) {
+      mensaje += '<br><br>El PDF de un comprobante rechazado no tiene validez tributaria.';
+    }
+    if (!pdf) {
+      mensaje += '<br><br>NubeFact no devolvió una URL de PDF. No se abrirá un ticket interno para esta boleta o factura.';
+    }
+
+    Swal.fire({
+      title: titulo,
+      html: mensaje,
+      icon: emitido ? 'success' : 'warning',
+      confirmButtonText: pdf ? 'Abrir PDF de NubeFact' : 'Cerrar'
+    }).then(function (res) {
+      if (pdf && res && (res.value || res.isConfirmed)) {
+        window.open(pdf, '_blank', 'noopener');
+      }
+      $('#buscarProductoPOS').focus();
+    });
   }
 
   function postComprobantes(datos) {
@@ -1221,6 +1215,8 @@ MODULO: PUNTO DE VENTA (POS)
           '<td class="text-center">' +
             '<button class="btn btn-xs btn-info btnVerVenta" data-id="' + v.id + '" title="Ver">' +
               '<i class="fa fa-eye"></i></button> ' +
+            '<button class="btn btn-xs btn-default btnDetalleVenta" data-id="' + v.id + '" title="Detalle">' +
+              '<i class="fa fa-list-alt"></i></button> ' +
             '<button class="btn btn-xs btn-default btnTicketVenta" data-id="' + v.id + '" title="Ticket">' +
               '<i class="fa fa-print"></i></button>' +
             (puedeAnular && v.estado === 'CONFIRMADA'
@@ -1299,7 +1295,7 @@ MODULO: PUNTO DE VENTA (POS)
 
   /*---------- VER / TICKET / ANULAR ----------*/
 
-  $(document).on('click', '.btnVerVenta', function () {
+  $(document).on('click', '.btnDetalleVenta', function () {
     var id = parseInt($(this).data('id'), 10);
 
     post({ accion: 'obtener', id: id })
@@ -1357,8 +1353,47 @@ MODULO: PUNTO DE VENTA (POS)
       .fail(function (xhr) { alertaError(respuesta(xhr).msg || 'Error de conexion.'); });
   });
 
-  $(document).on('click', '.btnTicketVenta', function () {
-    window.open('index.php?ruta=ticket&id=' + parseInt($(this).data('id'), 10), '_blank');
+  function abrirDocumentoVenta(id) {
+    var ventana = window.open('about:blank', '_blank');
+
+    if (!ventana) {
+      alertaError('Permite ventanas emergentes para abrir el documento de la venta.');
+      return;
+    }
+    ventana.opener = null;
+
+    post({ accion: 'obtener', id: id })
+      .done(function (r) {
+        if (!r || !r.ok || !r.venta) {
+          ventana.close();
+          alertaError((r && r.msg) || 'No se pudo cargar la venta.');
+          return;
+        }
+
+        var comprobante = r.venta.comprobante;
+        if (!comprobante) {
+          ventana.location.replace('index.php?ruta=ticket&id=' + id);
+          return;
+        }
+
+        var pdf = typeof comprobante.enlace_del_pdf === 'string'
+          ? comprobante.enlace_del_pdf.trim() : '';
+        if (!/^https?:\/\//i.test(pdf)) {
+          ventana.close();
+          alertaError('NubeFact no devolvió un enlace PDF para este comprobante. Revisa su detalle en Comprobantes.');
+          return;
+        }
+
+        ventana.location.replace(pdf);
+      })
+      .fail(function (xhr) {
+        ventana.close();
+        alertaError(respuesta(xhr).msg || 'Error de conexión.');
+      });
+  }
+
+  $(document).on('click', '.btnVerVenta, .btnTicketVenta', function () {
+    abrirDocumentoVenta(parseInt($(this).data('id'), 10));
   });
 
   $(document).on('click', '.btnAnularVenta', function () {

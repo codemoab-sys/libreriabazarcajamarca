@@ -120,6 +120,11 @@ class ControladorPOS
             return ["ok" => false, "msg" => "La venta solicitada no existe."];
         }
 
+        $comprobante = ModeloComprobantes::mdlMostrarPorVenta($id);
+        $venta["comprobante"] = $comprobante ? [
+            "estado" => $comprobante["estado"],
+            "enlace_del_pdf" => $comprobante["enlace_del_pdf"],
+        ] : null;
         $venta["anulable"] = ($venta["estado"] === "CONFIRMADA");
         return ["ok" => true, "venta" => $venta];
     }
