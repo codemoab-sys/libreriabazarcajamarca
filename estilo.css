@@ -1,0 +1,27 @@
+/* Estilo para el botón flotante */
+.whatsapp {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9999;
+}
+
+/* Estilo para la imagen del botón */
+.whatsapp img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Estilo para el botón de ocultar */
+.hide-whatsapp {
+  position: fixed;
+  bottom: 100px;
+  right: 20px;
+  z-index: 9999;
+  cursor: pointer;
+  font-size: 18px;
+  color: #fff;
+  background-color: #000;
+  padding: 10px;
+  border-radius: 50%;
+}

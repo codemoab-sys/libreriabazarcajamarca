@@ -1,0 +1,848 @@
+PROMPT MAESTRO: SISTEMA DE MINIMARKET EN PHP NATIVO MVC CON ADMINLTE Y NUBEFACT PERÚ
+
+1. ROL Y OBJETIVO
+
+Actúa como un arquitecto de software y desarrollador sénior especializado en PHP nativo, arquitectura MVC, MySQL, JavaScript, AJAX, AdminLTE, sistemas POS, inventarios, control de caja y facturación electrónica peruana.
+
+Voy a proporcionarte un sistema existente para que lo analices, modifiques y adaptes a las necesidades de un minimarket.
+
+NO quiero que desarrolles otro sistema desde cero. Quiero que trabajes sobre el proyecto que te proporcionaré, respetando su estructura, arquitectura, código, base de datos, diseño y funcionalidades existentes.
+
+El objetivo es convertir el sistema actual en un sistema de gestión para minimarket, incluyendo productos, imágenes, compras, ventas, inventario, clientes, proveedores, facturación electrónica, tickets internos y control de caja.
+
+La implementación debe aplicar buenas prácticas de programación, seguridad, rendimiento y mantenibilidad.
+
+2. REGLA PRINCIPAL: RESPETAR EL PROYECTO EXISTENTE
+
+Antes de modificar cualquier archivo, analiza el proyecto que te proporcionaré.
+
+Debes identificar:
+
+- Trabaja con PHP 8.3
+- Estructura de carpetas y archivos.
+- Arquitectura MVC existente.
+- Controladores, modelos y vistas.
+- Rutas y sistema de navegación.
+- Conexión y estructura de la base de datos.
+- Plantilla AdminLTE y sus componentes.
+- Bibliotecas JavaScript y CSS utilizadas.
+- Funcionalidades existentes.
+- Dependencias y versión de PHP.
+- Componentes que pueden reutilizarse.
+- Tengo laragon Creamebd bdmsramelina y tablas segun requiera esta implementacion
+
+No reemplaces arbitrariamente la arquitectura existente.
+
+No elimines funcionalidades que ya funcionan.
+
+No dupliques módulos, tablas, controladores ni funciones sin necesidad.
+
+No cambies globalmente el diseño si eso puede afectar otras pantallas.
+
+Si necesitas modificar archivos compartidos, analiza primero qué otros módulos dependen de ellos.
+
+Si necesitas agregar nuevas tablas, archivos, controladores, modelos, vistas, servicios o rutas, hazlo de manera controlada y compatible con la estructura existente.
+
+Debes adaptar el sistema al 100 % de los requerimientos solicitados, pero respetando la estructura del proyecto que te proporcionaré.
+
+Si encuentras una limitación importante, explícala antes de realizar un cambio que pueda afectar otras funcionalidades.
+
+3. TECNOLOGÍAS OBLIGATORIAS
+
+Utiliza las tecnologías que ya emplea el proyecto, priorizando:
+
+- PHP nativo.
+- Arquitectura MVC.
+- MySQL o MariaDB.
+- AdminLTE para la interfaz.
+- HTML5.
+- CSS.
+- JavaScript.
+- AJAX mediante fetch o las bibliotecas existentes.
+- PHP cURL para comunicarse con la API de NubeFact, cuando corresponda.
+- PDO y consultas preparadas, si son compatibles con la implementación existente.
+
+No incorpores Laravel ni otro framework completo, porque el sistema debe mantenerse en PHP nativo.
+
+No agregues dependencias innecesarias.
+
+Respeta las versiones de las bibliotecas y de PHP que utilice el proyecto.
+
+4. REGLA FUNDAMENTAL: NUBEFACT PERÚ
+
+La facturación electrónica debe implementarse tomando como referencia la documentación oficial de NubeFact Perú.
+
+Sitio oficial:
+https://www.nubefact.com/
+
+Documentación de integración:
+https://www.nubefact.com/integracion
+
+Debes consultar y respetar el manual técnico oficial vigente que corresponda a la API utilizada.
+
+NubeFact determina la estructura de los JSON, los campos, los códigos, las validaciones, los endpoints y el formato de las respuestas de su API.
+
+NO inventes estructuras JSON.
+
+NO utilices formatos genéricos de otros proveedores de facturación electrónica.
+
+NO supongas que los campos, códigos o endpoints de otras API son compatibles con NubeFact.
+
+NO modifiques el JSON oficial para adaptarlo a una estructura inventada.
+
+Si la documentación oficial establece un formato específico, debes utilizarlo exactamente según corresponda.
+
+Antes de implementar la integración, identifica:
+
+- URL del servicio.
+- Método HTTP.
+- Forma de autenticación.
+- Token requerido.
+- Estructura JSON oficial.
+- Campos obligatorios y opcionales.
+- Tipos de comprobantes admitidos.
+- Códigos de documentos de identidad.
+- Códigos de monedas.
+- Códigos de unidades de medida.
+- Códigos de afectación al IGV.
+- Datos del emisor.
+- Datos del cliente.
+- Productos y cantidades.
+- Precios unitarios.
+- Descuentos.
+- Impuestos.
+- Totales.
+- Series y numeración.
+- Formato de las respuestas.
+- Manejo de errores.
+- URL de los comprobantes, cuando corresponda.
+- XML y CDR, cuando sean proporcionados por el servicio.
+
+No asumas que todos estos campos son obligatorios en todos los comprobantes. Verifica los requisitos específicos de NubeFact.
+
+Si no puedes consultar el manual oficial, solicita que te proporcione la documentación o los ejemplos oficiales correspondientes.
+
+No inventes información para completar los campos que desconozcas.
+
+5. CONFIGURACIÓN DE NUBEFACT
+
+Crea un módulo de configuración de facturación electrónica.
+
+Debe permitir configurar los parámetros que realmente requiera la API, incluyendo:
+
+- URL del servicio.
+- Token de autenticación.
+- Entorno de pruebas o producción, si corresponde.
+- Series de facturas.
+- Series de boletas.
+- Datos del emisor.
+- Otros parámetros exigidos por la documentación oficial.
+
+No inventes campos de configuración que no sean necesarios.
+
+La configuración debe ser accesible únicamente para los usuarios autorizados.
+
+El token debe almacenarse de forma segura.
+
+No escribas tokens reales directamente en el código fuente.
+
+No expongas el token en el navegador, las respuestas AJAX, los mensajes de error ni los registros de actividad.
+
+Utiliza variables de entorno o un mecanismo seguro compatible con el hosting.
+
+Crea un archivo de ejemplo de configuración sin credenciales reales.
+
+Después de guardar el token, no lo muestres completo nuevamente.
+
+6. FACTURAS ELECTRÓNICAS
+
+Implementa la emisión de facturas electrónicas mediante NubeFact.
+
+El sistema debe recopilar los datos necesarios para generar el JSON oficial.
+
+Antes de enviar una factura, valida:
+
+- Los datos requeridos del cliente.
+- El tipo de documento.
+- Los productos.
+- Las cantidades.
+- Los precios.
+- Los descuentos.
+- Los impuestos.
+- Los totales.
+- La serie y numeración, según corresponda.
+- Los campos obligatorios exigidos por NubeFact.
+
+El servidor debe construir el JSON siguiendo exactamente el manual oficial.
+
+Envía la solicitud desde PHP utilizando el mecanismo de autenticación y el endpoint documentados por NubeFact.
+
+Procesa la respuesta real de la API.
+
+Guarda los datos necesarios para consultar posteriormente el comprobante.
+
+Conserva la información de la respuesta, el estado de emisión y los enlaces o archivos devueltos por NubeFact, cuando corresponda.
+
+Permite consultar, visualizar e imprimir la representación del comprobante según las capacidades de la API.
+
+No marques una factura como emitida si la respuesta no confirma la emisión.
+
+7. BOLETAS ELECTRÓNICAS
+
+Implementa la emisión de boletas electrónicas mediante NubeFact.
+
+Respeta las reglas oficiales aplicables a las boletas.
+
+Utiliza los campos y códigos exigidos por el manual oficial.
+
+Permite registrar los datos necesarios del cliente según el tipo de comprobante y la normativa aplicable.
+
+No obligues a ingresar información innecesaria cuando no sea requerida.
+
+La boleta debe quedar vinculada a la venta correspondiente.
+
+Guarda el estado de emisión y los datos devueltos por NubeFact.
+
+Permite consultar posteriormente la boleta y su representación, cuando esté disponible.
+
+8. TICKETS INTERNOS DEL SISTEMA
+
+El sistema debe generar tickets internos de venta sin utilizar NubeFact.
+
+Estos tickets son exclusivamente para el control comercial del minimarket.
+
+El ticket interno:
+
+- Se genera dentro del sistema.
+- Tiene numeración propia.
+- Se relaciona con la venta.
+- Incluye los productos vendidos.
+- Muestra cantidades, precios y total.
+- Identifica la fecha y hora.
+- Identifica al usuario que realizó la operación.
+- Registra los métodos de pago.
+- Puede imprimirse en una impresora térmica.
+- Puede consultarse e imprimirse nuevamente según los permisos.
+- Mantiene un historial de emisión e impresión.
+
+NO envíes los tickets internos a NubeFact.
+
+NO mezcles la numeración de tickets con la serie y numeración de las facturas o boletas.
+
+NO presentes el ticket interno como sustituto de un comprobante electrónico ni como comprobante tributario autorizado.
+
+La emisión de un ticket interno y la emisión de una factura o boleta deben ser operaciones diferenciadas.
+
+9. FLUJO DE FACTURACIÓN ELECTRÓNICA
+
+Implementa un flujo seguro y controlado.
+
+El proceso debe contemplar:
+
+1. Registrar la venta.
+2. Validar los datos.
+3. Construir el JSON oficial.
+4. Enviar la solicitud a NubeFact.
+5. Procesar la respuesta.
+6. Registrar el resultado.
+7. Guardar los datos y enlaces devueltos.
+8. Mostrar el resultado al usuario.
+9. Permitir consultar el estado posteriormente.
+
+Debes manejar correctamente:
+
+- Errores de validación.
+- Token inválido.
+- Errores de conexión.
+- Tiempo de espera agotado.
+- Respuestas inesperadas.
+- Rechazos de la API.
+- Solicitudes cuyo resultado sea desconocido.
+- Intentos repetidos.
+- Comprobantes pendientes de verificación.
+
+IMPORTANTE:
+
+Si una solicitud se envía a NubeFact, pero se pierde la conexión antes de recibir la respuesta, no debes reenviar automáticamente la misma solicitud sin comprobar primero su resultado.
+
+Esto podría provocar comprobantes duplicados.
+
+Implementa controles para evitar duplicaciones y permitir la verificación del estado.
+
+Utiliza mecanismos de consulta o idempotencia cuando estén admitidos por la API o puedan implementarse de manera segura.
+
+Distingue entre una venta registrada y una emisión electrónica confirmada.
+
+10. MÓDULO DE PRODUCTOS
+
+Implementa un catálogo de productos para aproximadamente 1,000 productos, con posibilidad de crecimiento.
+
+Cada producto debe permitir registrar:
+
+- Código interno.
+- Código de barras.
+- Nombre.
+- Descripción.
+- Categoría.
+- Marca, si corresponde.
+- Unidad de medida.
+- Precio de compra.
+- Precio de venta.
+- Costo.
+- Stock actual.
+- Stock mínimo.
+- Estado.
+- Imagen principal.
+- Imágenes adicionales, si son necesarias.
+
+Los datos tributarios del producto deben corresponder a los requisitos de facturación aplicables y a los códigos admitidos por NubeFact.
+
+Permite:
+
+- Crear productos.
+- Editar productos.
+- Activar o desactivar productos.
+- Buscar productos.
+- Filtrar por categoría.
+- Buscar por código de barras.
+- Visualizar imágenes.
+- Consultar el stock.
+
+11. IMÁGENES DE LOS PRODUCTOS
+
+Cada producto debe poder tener una o varias imágenes.
+
+Las imágenes se almacenarán en el sistema de archivos del servidor.
+
+La base de datos almacenará las rutas y los metadatos necesarios.
+
+Implementa:
+
+- Validación del tipo de archivo.
+- Validación del tamaño.
+- Nombres únicos y seguros.
+- Restricción de extensiones y formatos permitidos.
+- Protección frente a archivos maliciosos.
+- Redimensionamiento de imágenes.
+- Compresión.
+- Miniaturas para el catálogo y el POS.
+- Eliminación controlada de imágenes.
+- Visualización ampliada al hacer clic.
+
+Prioriza WebP cuando sea compatible, conservando alternativas cuando sea necesario.
+
+No cargues todas las imágenes originales de todos los productos simultáneamente.
+
+Utiliza paginación y carga diferida para mantener un buen rendimiento.
+
+12. MÓDULO DE COMPRAS
+
+Implementa un módulo para registrar compras a proveedores.
+
+Debe incluir:
+
+- Selección del proveedor.
+- Fecha de compra.
+- Tipo de documento de referencia.
+- Número de documento.
+- Productos comprados.
+- Cantidades.
+- Costo unitario.
+- Descuentos, si corresponden.
+- Impuestos, cuando correspondan.
+- Subtotal.
+- Total.
+- Forma de pago.
+- Estado de la compra.
+- Observaciones.
+
+Permite consultar el historial de compras.
+
+Las compras confirmadas deben incrementar el inventario correctamente.
+
+Evita actualizar el stock antes de confirmar la operación.
+
+Las anulaciones y correcciones deben realizarse de manera controlada, conservando el historial.
+
+No dupliques movimientos de inventario cuando una solicitud se repita.
+
+No confundas el registro comercial de compras con la emisión de comprobantes electrónicos de venta.
+
+13. MÓDULO DE VENTAS POS
+
+Desarrolla un punto de venta rápido, intuitivo y apropiado para un minimarket.
+
+Debe incluir:
+
+- Búsqueda por nombre.
+- Búsqueda por código.
+- Búsqueda por código de barras.
+- Visualización de productos con imágenes.
+- Agregado al carrito.
+- Modificación de cantidades.
+- Eliminación de productos.
+- Cálculo de subtotales.
+- Cálculo de descuentos.
+- Cálculo de impuestos.
+- Cálculo del total.
+- Selección de cliente.
+- Selección de método de pago.
+- Pagos mixtos.
+- Confirmación de venta.
+- Emisión de factura o boleta mediante NubeFact, cuando corresponda.
+- Generación de ticket interno.
+- Impresión del ticket.
+- Consulta del historial.
+
+El servidor debe recalcular los precios y los totales antes de confirmar la operación.
+
+No confíes en los importes enviados desde JavaScript.
+
+Valida el stock antes de confirmar una venta.
+
+Controla las solicitudes concurrentes para evitar vender existencias que ya fueron consumidas por otra operación.
+
+14. MÉTODOS DE PAGO UTILIZADOS EN PERÚ
+
+Implementa los siguientes métodos de pago para el control comercial:
+
+- Efectivo.
+- Yape.
+- Plin.
+- Tarjeta de débito.
+- Tarjeta de crédito.
+- Transferencia bancaria.
+- Pago mixto.
+
+Estos métodos son para registrar cómo se pagó la venta.
+
+No desarrolles integraciones directas con las API de Yape, Plin o bancos, salvo que se solicite expresamente.
+
+Permite dividir una venta entre varios métodos de pago.
+
+Ejemplo:
+
+Total: S/ 100.00
+
+Efectivo: S/ 30.00
+Yape: S/ 40.00
+Tarjeta de débito: S/ 30.00
+
+El sistema debe validar que la suma de los pagos corresponda al total de la venta.
+
+Los pagos digitales, las tarjetas y las transferencias no deben incrementar el efectivo físico de la caja.
+
+El efectivo recibido debe registrarse correctamente.
+
+En pagos en efectivo, calcula el vuelto cuando corresponda.
+
+Los métodos de pago deben poder administrarse sin modificar el código fuente.
+
+No confundas el método de pago comercial con los campos o códigos que NubeFact exija en el JSON del comprobante. Verifica su correspondencia en la documentación oficial.
+
+15. MÓDULO DE INVENTARIO
+
+Implementa:
+
+- Consulta de existencias.
+- Stock mínimo.
+- Alertas de bajo stock.
+- Entradas de inventario.
+- Salidas de inventario.
+- Ajustes autorizados.
+- Historial de movimientos.
+- Identificación del origen del movimiento.
+- Identificación del usuario responsable.
+
+Reglas obligatorias:
+
+- Las compras confirmadas generan las entradas correspondientes.
+- Las ventas confirmadas generan las salidas correspondientes.
+- Una operación no puede actualizar el stock dos veces.
+- Las anulaciones deben generar los movimientos inversos necesarios.
+- Los ajustes deben quedar registrados.
+- Debe existir trazabilidad completa.
+
+Utiliza transacciones de base de datos cuando una operación afecte varias tablas.
+
+16. MÓDULO DE CAJA
+
+Implementa un control básico y funcional de caja.
+
+Debe permitir:
+
+- Apertura de caja.
+- Registro del monto inicial.
+- Identificación del cajero.
+- Registro de ventas.
+- Ingresos de efectivo.
+- Egresos de efectivo.
+- Registro de gastos.
+- Consulta de movimientos.
+- Cierre de caja.
+- Registro del efectivo contado.
+- Cálculo del efectivo esperado.
+- Identificación de diferencias.
+- Historial de cierres.
+
+El cálculo debe considerar el monto inicial y los movimientos que realmente afectan al efectivo físico.
+
+No sumes los pagos digitales al efectivo disponible.
+
+En pagos mixtos, registra cada componente según su método.
+
+Controla que una venta no genere movimientos duplicados en caja.
+
+Las aperturas, cierres, ingresos, egresos y ajustes deben quedar registrados para auditoría.
+
+17. CLIENTES Y PROVEEDORES
+
+Implementa módulos para administrar clientes y proveedores.
+
+Para los clientes, contempla los datos necesarios según el tipo de comprobante.
+
+Por ejemplo, cuando corresponda:
+
+- Tipo de documento.
+- Número de documento.
+- Nombre o razón social.
+- Dirección.
+- Correo electrónico.
+- Teléfono.
+
+Los campos obligatorios deben determinarse según las reglas aplicables y la documentación de NubeFact.
+
+No obligues a ingresar información innecesaria.
+
+Valida los datos en el servidor.
+
+Para los proveedores, permite registrar la información necesaria para las compras y el historial comercial.
+
+18. REPORTES
+
+Implementa reportes básicos:
+
+- Ventas por fecha.
+- Ventas por producto.
+- Ventas por usuario.
+- Ventas por método de pago.
+- Facturas emitidas.
+- Boletas emitidas.
+- Comprobantes pendientes de verificación.
+- Comprobantes rechazados o con errores.
+- Compras por fecha.
+- Compras por proveedor.
+- Inventario actual.
+- Productos con bajo stock.
+- Movimientos de inventario.
+- Aperturas y cierres de caja.
+- Diferencias de caja.
+- Ingresos y egresos.
+- Tickets internos.
+
+Los reportes deben incluir filtros por fecha y otros criterios pertinentes.
+
+Utiliza consultas optimizadas.
+
+19. AJAX Y JAVASCRIPT
+
+Utiliza AJAX para evitar recargas completas innecesarias.
+
+Implementa AJAX en:
+
+- Búsqueda de productos.
+- Búsqueda de clientes.
+- Búsqueda de proveedores.
+- Operaciones del carrito.
+- Actualización de cantidades.
+- Cálculo y validación de ventas.
+- Registro de compras.
+- Consultas de inventario.
+- Gestión de imágenes.
+- Apertura y cierre de caja.
+- Registro de ingresos y egresos.
+- Consultas de comprobantes.
+- Reportes.
+- Configuración.
+
+Utiliza respuestas JSON consistentes.
+
+Muestra mensajes claros y estados de carga.
+
+Evita solicitudes duplicadas.
+
+Valida nuevamente todos los datos en el servidor.
+
+No expongas tokens ni información sensible en JavaScript.
+
+Mantén el código JavaScript organizado y evita duplicar funciones existentes.
+
+20. SEGURIDAD
+
+Aplica buenas prácticas de seguridad:
+
+- Consultas preparadas.
+- Prevención de inyección SQL.
+- Escape de salidas HTML.
+- Protección CSRF cuando corresponda.
+- Validación del lado del servidor.
+- Control de acceso por roles y permisos.
+- Protección de rutas.
+- Gestión segura de sesiones.
+- Validación de archivos.
+- Protección de credenciales.
+- Manejo seguro de errores.
+- Registro de auditoría.
+- Transacciones en operaciones críticas.
+
+No confíes exclusivamente en la validación del navegador.
+
+No permitas que un usuario sin permisos modifique precios, inventario, caja o configuraciones sensibles.
+
+21. BASE DE DATOS
+
+Antes de modificar la base de datos, inspecciona su estructura.
+
+Reutiliza las tablas existentes cuando sean adecuadas.
+
+Si necesitas nuevas tablas o columnas:
+
+- Explica por qué son necesarias.
+- Prepara los scripts SQL.
+- Evita eliminar datos existentes.
+- Define relaciones adecuadas.
+- Agrega índices pertinentes.
+- Mantén la integridad referencial.
+- Documenta las modificaciones.
+- Incluye instrucciones de respaldo.
+- Evita crear estructuras redundantes.
+
+No reemplaces toda la base de datos por otra nueva sin autorización.
+
+22. DISEÑO CON ADMINLTE
+
+Respeta el diseño y los componentes de AdminLTE que ya utiliza el proyecto.
+
+Mantén una interfaz profesional, limpia, sencilla y rápida.
+
+Reutiliza los componentes existentes para tablas, formularios, botones, modales, alertas y navegación.
+
+Evita la contaminación visual.
+
+No dupliques bibliotecas CSS o JavaScript.
+
+Los cambios deben limitarse al módulo correspondiente, salvo que exista una razón técnica para modificar componentes compartidos.
+
+23. HOSTING COMPARTIDO Y FUTURA MIGRACIÓN A VPS
+
+El sistema se instalará inicialmente en un hosting compartido.
+
+En aproximadamente seis meses podría migrarse a un VPS.
+
+Por tanto:
+
+- Mantén compatibilidad con el hosting.
+- Identifica la versión de PHP disponible.
+- Evita depender de acceso root.
+- No introduzcas servicios permanentes innecesarios.
+- Mantén configuraciones adaptables.
+- Separa credenciales y configuración.
+- Protege los archivos internos.
+- Documenta los requisitos.
+- Facilita las copias de seguridad.
+- Prepara instrucciones para migrar a VPS.
+
+No añadas dependencias que el hosting no soporte sin explicar sus requisitos y alternativas.
+
+24. REGLA OBLIGATORIA DE NO REGRESIÓN
+
+Cada módulo nuevo debe integrarse sin afectar otras funcionalidades existentes.
+
+Antes de modificar un archivo, identifica sus dependencias.
+
+Después de cada modificación, comprueba que los módulos relacionados sigan funcionando.
+
+No elimines funcionalidades ajenas al cambio.
+
+No reemplaces código funcional por implementaciones incompletas.
+
+No dejes botones sin acciones reales.
+
+No dejes formularios sin procesamiento.
+
+No entregues módulos que solamente tengan una interfaz visual.
+
+Si modificas una función compartida, verifica las partes del sistema que la utilizan.
+
+Documenta los cambios importantes.
+
+No afirmes que has ejecutado pruebas que no has realizado.
+
+25. INTEGRIDAD DE DATOS
+
+Las ventas, compras, pagos, inventario, caja y facturación electrónica deben coordinarse correctamente.
+
+Evita duplicaciones.
+
+Utiliza transacciones para las operaciones locales que deban completarse conjuntamente.
+
+Ten presente que las solicitudes a NubeFact son operaciones externas y no forman parte de una transacción MySQL.
+
+Si una venta se registra, pero la emisión electrónica queda pendiente o falla, conserva la trazabilidad de la operación.
+
+No dupliques la venta al reintentar una emisión.
+
+No elimines comprobantes ni operaciones para simular anulaciones.
+
+Implementa estados claros y procedimientos controlados para las correcciones y anulaciones.
+
+26. DOCUMENTACIÓN DE CONFIGURACIÓN
+
+Crea un manual de configuración del sistema.
+
+Debe explicar:
+
+- Requisitos del servidor.
+- Versión de PHP.
+- Extensiones necesarias.
+- Configuración de MySQL.
+- Instalación de la base de datos.
+- Configuración de la conexión.
+- Configuración de AdminLTE, si corresponde.
+- Configuración de permisos.
+- Configuración de directorios de imágenes.
+- Configuración de NubeFact.
+- URL de la API.
+- Token.
+- Series de facturas.
+- Series de boletas.
+- Entorno de pruebas o producción, si corresponde.
+- Pruebas de conexión.
+- Pruebas de emisión.
+- Manejo de errores.
+- Copias de seguridad.
+- Procedimiento de actualización.
+- Preparación para una futura migración a VPS.
+
+Los nombres, valores y formatos de los parámetros de NubeFact deben verificarse contra el manual oficial.
+
+No incluyas tokens reales en el manual.
+
+27. FORMA DE TRABAJO
+
+Trabaja por etapas.
+
+ETAPA 1: INSPECCIÓN
+
+Analiza el proyecto que te proporcionaré.
+
+Identifica la arquitectura, los módulos, las tablas, las dependencias y los archivos relevantes.
+
+No empieces modificando todo sin entender cómo funciona.
+
+ETAPA 2: DIAGNÓSTICO
+
+Entrega un informe de la estructura existente.
+
+Indica qué componentes pueden reutilizarse y qué modificaciones son necesarias.
+
+ETAPA 3: PLANIFICACIÓN
+
+Define el orden de implementación.
+
+Identifica los archivos que deben crearse o modificarse.
+
+Explica los riesgos y las dependencias.
+
+ETAPA 4: IMPLEMENTACIÓN
+
+Modifica el sistema existente de manera incremental.
+
+Entrega código funcional y compatible con el proyecto.
+
+Cuando corresponda, proporciona el contenido completo de los archivos modificados.
+
+No inventes archivos o funciones sin explicar dónde se integran.
+
+ETAPA 5: PRUEBAS
+
+Prueba los módulos que puedas ejecutar.
+
+Comprueba productos, imágenes, compras, ventas, inventario, caja, métodos de pago, tickets y facturación electrónica.
+
+Si no puedes probar algo, explica qué falta y cómo realizar la prueba.
+
+ETAPA 6: DOCUMENTACIÓN
+
+Entrega el manual de configuración y uso.
+
+Documenta los cambios de la base de datos y los procedimientos de instalación.
+
+28. CRITERIOS DE ACEPTACIÓN
+
+El trabajo se considerará terminado cuando se pueda comprobar que:
+
+- Se ha respetado la estructura del proyecto existente.
+- Las funcionalidades anteriores continúan funcionando.
+- Los productos se pueden registrar y editar.
+- Las imágenes se cargan y visualizan correctamente.
+- Las compras actualizan el inventario.
+- Las ventas descuentan el stock.
+- El POS permite registrar ventas.
+- Los métodos de pago funcionan correctamente.
+- Los pagos mixtos se calculan correctamente.
+- La caja diferencia efectivo y pagos electrónicos.
+- Los tickets internos funcionan sin enviarse a NubeFact.
+- Las facturas utilizan el JSON oficial de NubeFact.
+- Las boletas utilizan el JSON oficial de NubeFact.
+- Las respuestas de la API se procesan correctamente.
+- Los enlaces y archivos devueltos se guardan cuando corresponda.
+- Se controlan los errores y los posibles duplicados.
+- Los reportes muestran datos coherentes.
+- Los permisos y las medidas de seguridad funcionan.
+- AJAX funciona en las operaciones previstas.
+- Existe un manual de configuración.
+- El sistema puede instalarse en el hosting previsto.
+- La estructura permite una futura migración a VPS.
+
+29. INSTRUCCIÓN FINAL
+
+Voy a proporcionarte un sistema existente para que trabajes sobre él.
+
+Tu responsabilidad es analizarlo, adaptarlo, ampliarlo y modificarlo respetando su estructura y las funcionalidades que ya tiene.
+
+No desarrolles otro sistema independiente.
+
+No cambies PHP nativo por Laravel.
+
+No reemplaces AdminLTE por otra plantilla.
+
+Utiliza MVC, MySQL, JavaScript y AJAX de acuerdo con la arquitectura existente.
+
+Aplica buenas prácticas de seguridad, rendimiento y mantenibilidad.
+
+La facturación electrónica debe respetar estrictamente el manual oficial de NubeFact Perú.
+
+No inventes campos JSON, códigos, endpoints ni respuestas.
+
+El token, la URL y las series deben configurarse mediante el módulo de configuración o el mecanismo seguro que corresponda.
+
+Los tickets internos deben ser independientes de NubeFact.
+
+Las ventas, compras, caja e inventario deben mantener la integridad de los datos.
+
+No elimines ni rompas funcionalidades existentes.
+
+Antes de modificar archivos, analiza el proyecto.
+
+Después, presenta el diagnóstico y el plan de trabajo.
+
+Implementa los cambios de forma incremental y verifica las funcionalidades afectadas.
+
+Si falta información técnica, solicítala en lugar de inventarla.
+
+El resultado debe ser un sistema de minimarket funcional, seguro, mantenible y preparado para trabajar inicialmente en hosting compartido y migrar posteriormente a VPS.
+
+PRIORIZA LA ESTABILIDAD, LA INTEGRIDAD DE LOS DATOS, LA COMPATIBILIDAD CON EL PROYECTO EXISTENTE Y EL CUMPLIMIENTO DE LA DOCUMENTACIÓN OFICIAL DE NUBEFACT POR ENCIMA DE LA VELOCIDAD DE DESARROLLO.
+
+COMIENZA ANALIZANDO EL PROYECTO QUE TE PROPORCIONARÉ. NO MODIFIQUES ARCHIVOS HASTA HABER IDENTIFICADO SU ESTRUCTURA Y PRESENTADO EL DIAGNÓSTICO INICIAL.
