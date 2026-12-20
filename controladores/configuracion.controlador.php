@@ -10,7 +10,7 @@ CONTROLADOR DE CONFIGURACION
 class ControladorConfiguracion
 {
     const GRUPOS = ["EMPRESA", "TRIBUTOS", "NUBEFACT", "POS", "CONSULTAS"];
-    const SECRETOS = ["nubefact_token", "apis_net_pe_token"];
+    const SECRETOS = ["nubefact_ruta", "nubefact_token", "apis_net_pe_token"];
 
     /*---------------------------------------------
     TODA LA CONFIGURACION (enmascarada)
@@ -29,11 +29,13 @@ class ControladorConfiguracion
             if (!isset($grupos[$grupo])) {
                 $grupos[$grupo] = [];
             }
+            $esSecreto = in_array($clave, self::SECRETOS, true);
             $grupos[$grupo][$clave] = [
-                "valor" => $campo["valor"],
+                "valor" => $esSecreto ? "" : $campo["valor"],
                 "tipo" => $campo["tipo"],
                 "editable" => (int)$campo["editable"],
-                "es_secreto" => in_array($clave, self::SECRETOS, true),
+                "es_secreto" => $esSecreto,
+                "configurado" => $esSecreto && $campo["valor"] !== "",
             ];
         }
 
@@ -138,6 +140,9 @@ class ControladorConfiguracion
                     break;
 
                 case "nubefact_ruta":
+                    if ($valor === "") {
+                        continue 2;
+                    }
                     if ($valor !== "" && !preg_match('#^https?://#i', $valor)) {
                         $errores[$clave] = "La ruta debe ser una URL (http/https).";
                         continue 2;

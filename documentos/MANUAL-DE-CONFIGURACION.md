@@ -195,17 +195,17 @@ menú y el favicon en la pestaña del navegador.
 
 | Clave | Descripción | Por defecto |
 |---|---|---|
-| `nubefact_ruta` | URL de la API de NubeFact | *(vacío)* |
+| `nubefact_ruta` | URL de la API de NubeFact (no se devuelve al navegador) | *(vacío)* |
 | `nubefact_token` | Token de autenticación (**cifrado en la base**) | *(vacío)* |
 | `nubefact_entorno` | `demo` o `produccion` | `demo` |
 | `nubefact_enviar_sunat` | `1` envía el comprobante a SUNAT automáticamente | `1` |
 | `nubefact_enviar_cliente` | `1` envía el comprobante al cliente por correo | `0` |
 | `formato_pdf_nubefact` | `TICKET`, `A4` o `A5` | `TICKET` |
 
-El token se guarda **cifrado** con AES-256-CBC (clave derivada de `APP_ENC_KEY`).
-Nunca se devuelve completo por AJAX: la interfaz solo muestra los últimos
-cuatro caracteres (`****ABCD`) y una vez guardado no se puede volver a leer.
-La auditoría registra **qué claves** se modificaron, nunca sus valores.
+La URL y el token no se devuelven al navegador. El token se guarda **cifrado**
+con AES-256-CBC (clave derivada de `APP_ENC_KEY`). Para actualizar cualquiera
+de los dos, ingresa el nuevo valor; si dejas el campo vacío, se conserva el
+actual. La auditoría registra **qué claves** se modificaron, nunca sus valores.
 
 ### 4.4 Grupo POS
 

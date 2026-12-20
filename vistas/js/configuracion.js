@@ -43,7 +43,7 @@ MODULO: CONFIGURACION
     $.ajax({
       url: 'ajax/configuracion.ajax.php',
       method: 'POST',
-      data: $form.serialize() + '&accion=guardar',
+      data: $form.serialize() + '&grupo=' + encodeURIComponent($form.data('grupo')) + '&accion=guardar',
       dataType: 'json'
     }).done(function (r) {
       if (!r || !r.ok) {

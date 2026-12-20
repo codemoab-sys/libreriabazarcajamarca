@@ -98,14 +98,18 @@ $render = function ($grupo, $clave, $campo) use ($gruposDatos, $puedeEditar) {
     $valor = (string)$dato["valor"];
     $tipo = $campo["tipo"];
     $esSecreto = !empty($dato["es_secreto"]) || $tipo === "password";
+    $configurado = !empty($dato["configurado"]);
     $disabled = $puedeEditar ? "" : " disabled";
     $id = "cfg_" . $clave;
 
     $atributos = 'id="' . $id . '" name="datos[' . $clave . ']" class="form-control"';
 
-    if ($esSecreto) {
+    if ($esSecreto && $tipo === "password") {
         $atributos .= ' type="password" autocomplete="new-password" placeholder="'
-            . h($valor !== "" ? $valor : "Sin configurar") . '"';
+            . ($configurado ? "Configurado; dejar vacío para conservarlo" : "Sin configurar") . '"';
+    } elseif ($esSecreto) {
+        $atributos .= ' type="' . h($tipo) . '" placeholder="'
+            . ($configurado ? "Configurada; dejar vacío para conservarla" : "Sin configurar") . '"';
     } elseif ($tipo === "select") {
         $atributos .= "";
     } elseif ($tipo === "number") {
@@ -130,7 +134,7 @@ $render = function ($grupo, $clave, $campo) use ($gruposDatos, $puedeEditar) {
         }
         $html .= '</select>';
     } else {
-        $html .= '<input ' . $atributos . ' value="' . h($valor) . '">';
+        $html .= '<input ' . $atributos . ' value="' . h($esSecreto ? "" : $valor) . '">';
     }
 
     if (!empty($campo["ayuda"])) {
