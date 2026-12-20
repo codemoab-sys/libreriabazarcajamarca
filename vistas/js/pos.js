@@ -1025,6 +1025,7 @@ MODULO: PUNTO DE VENTA (POS)
       accion: 'registrar',
       nonce: nonce,
       id_cliente: $('#clientePOS').val(),
+      comprobante: $('#comprobantePOS').val(),
       detalle: JSON.stringify(detalle),
       pagos: JSON.stringify(pagosLimpios),
       observacion: $('#observacionPOS').val()
