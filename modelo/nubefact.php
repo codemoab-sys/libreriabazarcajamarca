@@ -29,8 +29,15 @@ class NubeFact
             "raw" => "",
         ];
 
-        if (trim($ruta) === "" || trim($token) === "") {
+        $ruta = trim((string)$ruta);
+        if ($ruta === "" || trim($token) === "") {
             $resultado["error"] = "Configura la ruta y el token de NubeFact en Configuracion.";
+            return $resultado;
+        }
+
+        $esquemaRuta = strtolower((string)parse_url($ruta, PHP_URL_SCHEME));
+        if (!filter_var($ruta, FILTER_VALIDATE_URL) || $esquemaRuta !== "https") {
+            $resultado["error"] = "La ruta de NubeFact debe ser una URL HTTPS válida.";
             return $resultado;
         }
 
@@ -40,7 +47,7 @@ class NubeFact
             return $resultado;
         }
 
-        $ch = curl_init(trim($ruta));
+        $ch = curl_init($ruta);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $json);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);

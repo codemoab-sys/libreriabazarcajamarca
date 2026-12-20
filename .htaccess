@@ -2,6 +2,14 @@ Options All -Indexes
 php_value date.timezone 'America/Lima'
 RewriteEngine On
 
+# Denegar datos privados, repositorio, directorios internos y endpoints heredados.
+RewriteRule (^|/)\.git(?:/|$) - [F,L,NC]
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,L]
+RewriteRule ^(?:modelo|controladores|actualizaciones|pruebas|exportacion_advenir|extensiones)(?:/|$) - [F,L,NC]
+RewriteRule ^vistas/modulos/.*\.php$ - [F,L,NC]
+RewriteRule ^(?:obtener_datos_venta|rutas|anterior|anterior2)\.php$ - [F,L,NC]
+RewriteRule \.(?:sql|zip|xlsx|bak|backup|dump|sqlite|db)$ - [F,L,NC]
+
 RewriteRule ^([-a-zA-Z0-9_]+)$ index.php?ruta=$1
 
 # php -- BEGIN cPanel-generated handler, do not edit

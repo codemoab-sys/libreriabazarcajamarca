@@ -143,8 +143,9 @@ class ControladorConfiguracion
                     if ($valor === "") {
                         continue 2;
                     }
-                    if ($valor !== "" && !preg_match('#^https?://#i', $valor)) {
-                        $errores[$clave] = "La ruta debe ser una URL (http/https).";
+                    if (!filter_var($valor, FILTER_VALIDATE_URL)
+                        || strtolower((string)parse_url($valor, PHP_URL_SCHEME)) !== "https") {
+                        $errores[$clave] = "La ruta de NubeFact debe ser una URL HTTPS válida.";
                         continue 2;
                     }
                     $limpios[$clave] = rtrim($valor, "/");

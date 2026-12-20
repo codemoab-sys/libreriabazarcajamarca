@@ -195,7 +195,7 @@ menú y el favicon en la pestaña del navegador.
 
 | Clave | Descripción | Por defecto |
 |---|---|---|
-| `nubefact_ruta` | URL de la API de NubeFact (no se devuelve al navegador) | *(vacío)* |
+| `nubefact_ruta` | URL HTTPS de la API de NubeFact (no se devuelve al navegador) | *(vacío)* |
 | `nubefact_token` | Token de autenticación (**cifrado en la base**) | *(vacío)* |
 | `nubefact_entorno` | `demo` o `produccion` | `demo` |
 | `nubefact_enviar_sunat` | `1` envía el comprobante a SUNAT automáticamente | `1` |

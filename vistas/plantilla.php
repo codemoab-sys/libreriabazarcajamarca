@@ -1,6 +1,7 @@
 <?php
 
-session_start();
+require_once __DIR__ . "/../modelo/sesion.php";
+iniciarSesionSegura();
 
 $isLoggedIn = isset($_SESSION["iniciarSesion"]) && $_SESSION["iniciarSesion"] == "ok";
 

@@ -26,6 +26,9 @@ class ControladorUsuarios
                     if (needsRehash($respuesta["password"])) {
                         ModeloUsuarios::mdlActualizarPassword($respuesta["id"], hashPassword($password));
                     }
+                    if (!session_regenerate_id(true)) {
+                        return ["ok" => false, "msg" => "No se pudo iniciar una sesion segura. Intenta nuevamente."];
+                    }
                     $_SESSION["iniciarSesion"] = "ok";
                     $_SESSION["id"] = $respuesta["id"];
                     $_SESSION["nombre"] = $respuesta["nombre"];

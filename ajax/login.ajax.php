@@ -1,6 +1,7 @@
 <?php
 
-session_start();
+require_once __DIR__ . "/../modelo/sesion.php";
+iniciarSesionSegura();
 
 require_once "../controladores/usuarios.controlador.php";
 require_once "../modelo/usuarios.modelo.php";
