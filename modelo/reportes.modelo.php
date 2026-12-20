@@ -295,7 +295,7 @@ class ModeloReportes
         $sql = "SELECT ce.serie, ce.tipo_de_comprobante, ce.estado,
                        COUNT(*) cantidad,
                        COALESCE(SUM(ce.total), 0) total,
-                       SUM(CASE WHEN ce.aceptada_por_sunat = 0 THEN 1 ELSE 0 END) rechazados
+                       SUM(CASE WHEN ce.estado = 'RECHAZADA' THEN 1 ELSE 0 END) rechazados
                 FROM comprobantes_electronicos ce
                 WHERE " . $condicion . "
                 GROUP BY ce.serie, ce.tipo_de_comprobante, ce.estado
@@ -338,7 +338,7 @@ class ModeloReportes
                        ce.intentos, ce.ultimo_intento, v.codigo venta
                 FROM comprobantes_electronicos ce
                 JOIN ventas v ON v.id = ce.id_venta
-                WHERE ce.estado IN ('ENVIANDO','ERROR','SIN_RESPUESTA')
+                WHERE ce.estado IN ('ENVIANDO','ERROR','SIN_RESPUESTA','PENDIENTE')
                   AND " . $condicion . "
                 ORDER BY ce.id DESC
                 LIMIT 300";

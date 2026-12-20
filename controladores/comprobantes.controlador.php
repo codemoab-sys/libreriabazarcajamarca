@@ -106,6 +106,34 @@ class ControladorComprobantes
         ];
     }
 
+    static private function ctrEstadoRespuesta($campos)
+    {
+        if (!empty($campos["anulado"])) {
+            return "ANULADA";
+        }
+        if ($campos["aceptada_por_sunat"] === 1) {
+            return "EMITIDA";
+        }
+
+        $detalle = trim(
+            (string)($campos["sunat_description"] ?? "") . " "
+            . (string)($campos["sunat_note"] ?? "")
+        );
+        if ($detalle !== "" && preg_match('/\b(pendiente|en proceso|procesando|en cola)\b/i', $detalle)) {
+            return "PENDIENTE";
+        }
+        if (trim((string)($campos["sunat_soap_error"] ?? "")) !== "") {
+            return "ERROR";
+        }
+
+        $codigo = trim((string)($campos["sunat_responsecode"] ?? ""));
+        if ($detalle !== "" || ($codigo !== "" && $codigo !== "0")) {
+            return "RECHAZADA";
+        }
+
+        return "PENDIENTE";
+    }
+
     /*---------------------------------------------
     EMITIR
     ---------------------------------------------*/
@@ -177,12 +205,19 @@ class ControladorComprobantes
         if ($existente && in_array($existente["estado"], ModeloComprobantes::ESTADOS_RECUPERABLES, true)) {
             $verificacion = NubeFact::consultarComprobante($config["ruta"], $config["token"], $existente);
 
-            if ($verificacion["ok"] && self::ctrRespuestaDescribeComprobante($verificacion["respuesta"])) {
+            if (!$verificacion["ok"]) {
+                return [
+                    "codigo" => 422,
+                    "msg" => "No se pudo consultar el estado en NubeFact. No se reenvió el comprobante para evitar duplicarlo: "
+                        . $verificacion["error"],
+                    "id" => (int)$existente["id"],
+                    "estado" => $existente["estado"],
+                ];
+            }
+
+            if (self::ctrRespuestaDescribeComprobante($verificacion["respuesta"])) {
                 $campos = self::ctrCamposRespuesta($verificacion["respuesta"]);
-                $estado = ($campos["aceptada_por_sunat"] === 1) ? "EMITIDA" : "RECHAZADA";
-                if ($campos["anulado"]) {
-                    $estado = "ANULADA";
-                }
+                $estado = self::ctrEstadoRespuesta($campos);
                 $campos["estado"] = $estado;
                 $campos["json_respuesta"] = $verificacion["raw"];
                 ModeloComprobantes::mdlActualizarConsulta((int)$existente["id"], $campos);
@@ -199,10 +234,13 @@ class ControladorComprobantes
                     ? $campos["enlace_del_xml"] : ($existente["enlace_del_xml"] ?? null);
                 $cdr = !empty($campos["enlace_del_cdr"])
                     ? $campos["enlace_del_cdr"] : ($existente["enlace_del_cdr"] ?? null);
+                $mensajeEstado = $estado === "PENDIENTE"
+                    ? "NubeFact todavía indica que el comprobante está pendiente. No se reenvió."
+                    : "El comprobante ya existía en NubeFact. Estado actualizado a " . $estado . ".";
 
                 return [
                     "codigo" => 200,
-                    "msg" => "El comprobante ya existia en NubeFact. Estado actualizado a " . $estado . ".",
+                    "msg" => $mensajeEstado,
                     "id" => (int)$existente["id"],
                     "estado" => $estado,
                     "verificado" => true,
@@ -215,7 +253,7 @@ class ControladorComprobantes
         }
 
         /* --- Preparacion del payload --- */
-        if ($existente && in_array($existente["estado"], ["ENVIANDO", "ERROR", "SIN_RESPUESTA"], true)) {
+        if ($existente && in_array($existente["estado"], ["ENVIANDO", "ERROR", "SIN_RESPUESTA", "PENDIENTE"], true)) {
             /* Se reutiliza el payload original: garantiza el mismo
                serie, numero y codigo_unico (idempotencia ante NubeFact). */
             $payload = null;
@@ -311,13 +349,14 @@ class ControladorComprobantes
         $desc = null;
         $note = null;
         $soap = null;
+        $sunatTicket = null;
         $qr = null;
         $hash = null;
 
         if ($envio["ok"] && is_array($respuesta)) {
             $campos = self::ctrCamposRespuesta($respuesta);
             $aceptada = $campos["aceptada_por_sunat"];
-            $estado = ($aceptada === 1) ? "EMITIDA" : "RECHAZADA";
+            $estado = self::ctrEstadoRespuesta($campos);
             $anulado = $campos["anulado"];
             $enlace = $campos["enlace"];
             $pdf = $campos["enlace_del_pdf"];
@@ -327,6 +366,7 @@ class ControladorComprobantes
             $desc = $campos["sunat_description"];
             $note = $campos["sunat_note"];
             $soap = $campos["sunat_soap_error"];
+            $sunatTicket = $campos["sunat_ticket_numero"];
             $qr = $campos["cadena_para_codigo_qr"];
             $hash = $campos["codigo_hash"];
         } else {
@@ -350,6 +390,7 @@ class ControladorComprobantes
             "sunat_description" => $desc,
             "sunat_note" => $note,
             "sunat_soap_error" => $soap,
+            "sunat_ticket_numero" => $sunatTicket,
             "anulado" => $anulado,
             "cadena_para_codigo_qr" => $qr,
             "codigo_hash" => $hash,
@@ -379,8 +420,11 @@ class ControladorComprobantes
             "estado" => $estado,
         ]);
 
-        $mensaje = $desc ?: "No se pudo emitir el comprobante.";
-        if ($estado === "SIN_RESPUESTA") {
+        $mensaje = $desc ?: ($soap ?: "No se pudo emitir el comprobante.");
+        if ($estado === "PENDIENTE") {
+            $mensaje = "NubeFact recibió el comprobante, pero SUNAT aún lo muestra pendiente. "
+                . "Consulta el estado antes de volver a intentarlo.";
+        } elseif ($estado === "SIN_RESPUESTA") {
             $mensaje = "No se pudo confirmar la emision (se perdio la conexion con NubeFact). "
                 . "El comprobante quedo pendiente de verificacion: usa 'Consultar estado' "
                 . "para confirmarlo antes de reintentar.";
@@ -439,10 +483,7 @@ class ControladorComprobantes
         }
 
         $campos = self::ctrCamposRespuesta($envio["respuesta"]);
-        $estado = ($campos["aceptada_por_sunat"] === 1) ? "EMITIDA" : "RECHAZADA";
-        if ($campos["anulado"]) {
-            $estado = "ANULADA";
-        }
+        $estado = self::ctrEstadoRespuesta($campos);
         $campos["estado"] = $estado;
         $campos["json_respuesta"] = $envio["raw"];
 

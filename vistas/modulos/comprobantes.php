@@ -53,7 +53,7 @@ $limiteEmision = strtotime("-3 days");
                                             <?php foreach ($pendientes as $v): ?>
                                             <?php
                                             $estadoComp = $v["estado_comprobante"] ?? "";
-                                            $esRecuperable = in_array($estadoComp, ["ENVIANDO", "ERROR", "SIN_RESPUESTA"], true);
+                                            $esRecuperable = in_array($estadoComp, ["ENVIANDO", "ERROR", "SIN_RESPUESTA", "PENDIENTE"], true);
                                             $fechaVenta = strtotime($v["fecha"]);
                                             $fueraDePlazo = $fechaVenta && $fechaVenta < $limiteEmision;
                                             ?>
@@ -73,6 +73,8 @@ $limiteEmision = strtotime("-3 days");
                                                         <span class="label label-info">Sin emitir</span>
                                                     <?php elseif ($estadoComp === "ENVIANDO"): ?>
                                                         <span class="label label-warning">Enviado, sin confirmar</span>
+                                                    <?php elseif ($estadoComp === "PENDIENTE"): ?>
+                                                        <span class="label label-warning">Pendiente en SUNAT</span>
                                                     <?php elseif ($estadoComp === "SIN_RESPUESTA"): ?>
                                                         <span class="label label-warning">Sin respuesta</span>
                                                     <?php elseif ($estadoComp === "ERROR"): ?>
@@ -88,7 +90,9 @@ $limiteEmision = strtotime("-3 days");
                                                 <td>
                                                     <button type="button" class="btn btn-sm btn-success btnEmitir" data-id-venta="<?= (int)$v["id"] ?>" data-tipo="AUTO">
                                                         <i class="fa fa-send"></i>
-                                                        <?= $esRecuperable ? "Verificar y reemitir" : "Emitir" ?>
+                                                        <?= $estadoComp === "PENDIENTE"
+                                                            ? "Verificar estado"
+                                                            : ($esRecuperable ? "Verificar y reemitir" : "Emitir") ?>
                                                     </button>
                                                     <?php if ($esRecuperable && $v["id_comprobante"]): ?>
                                                     <button type="button" class="btn btn-sm btn-info btnConsultar" data-id="<?= (int)$v["id_comprobante"] ?>">
@@ -136,6 +140,8 @@ $limiteEmision = strtotime("-3 days");
                                                         <span class="label label-success">Emitida</span>
                                                     <?php elseif ($c["estado"] === "ANULADA"): ?>
                                                         <span class="label label-default">Anulada</span>
+                                                    <?php elseif ($c["estado"] === "PENDIENTE"): ?>
+                                                        <span class="label label-warning">Pendiente en SUNAT</span>
                                                     <?php elseif ($c["estado"] === "RECHAZADA"): ?>
                                                         <span class="label label-danger">Rechazada</span>
                                                     <?php elseif ($c["estado"] === "ERROR" || $c["estado"] === "SIN_RESPUESTA"): ?>
@@ -145,7 +151,9 @@ $limiteEmision = strtotime("-3 days");
                                                     <?php endif; ?>
                                                 </td>
                                                 <td>
-                                                    <?php if ($c["aceptada_por_sunat"] === null): ?>
+                                                    <?php if ($c["estado"] === "PENDIENTE"): ?>
+                                                        <span class="label label-warning">Pendiente</span>
+                                                    <?php elseif ($c["aceptada_por_sunat"] === null): ?>
                                                         <span class="text-muted">-</span>
                                                     <?php elseif ((int)$c["aceptada_por_sunat"] === 1): ?>
                                                         <span class="label label-success">Aceptado</span>
@@ -172,7 +180,7 @@ $limiteEmision = strtotime("-3 days");
                                                     <?php if ($c["estado"] !== "EMITIDA" || (int)$c["anulado"] !== 1): ?>
                                                     <button type="button" class="btn btn-xs btn-warning btnConsultar" data-id="<?= (int)$c["id"] ?>" title="Consultar estado en NubeFact">
                                                         <i class="fa fa-search"></i>
-                                                        <?php if ($c["estado"] === "RECHAZADA"): ?>Consultar en NubeFact<?php endif; ?>
+                                                        <?php if (in_array($c["estado"], ["RECHAZADA", "PENDIENTE"], true)): ?>Consultar en NubeFact<?php endif; ?>
                                                     </button>
                                                     <?php endif; ?>
                                                     <?php if ($c["estado"] === "EMITIDA" && !(int)$c["anulado"]): ?>

@@ -55,11 +55,23 @@ MODULO: COMPROBANTES ELECTRONICOS
             Swal.fire('Error', (r && r.msg) || 'No se pudo emitir.', 'error');
             return;
           }
-          Swal.fire('Emitido', r.msg, 'success').then(function () { location.reload(); });
+          var pendiente = r.estado === 'PENDIENTE';
+          Swal.fire(
+            pendiente ? 'Pendiente en SUNAT' : 'Emitido',
+            r.msg,
+            pendiente ? 'warning' : 'success'
+          ).then(function () { location.reload(); });
         })
         .fail(function (xhr) {
           var r = respuesta(xhr);
-          Swal.fire('Error', r.msg || 'Error de conexion.', 'error');
+          var pendiente = r.estado === 'PENDIENTE';
+          Swal.fire(
+            pendiente ? 'Pendiente en SUNAT' : 'Error',
+            r.msg || 'Error de conexion.',
+            pendiente ? 'warning' : 'error'
+          ).then(function () {
+            if (pendiente) location.reload();
+          });
         })
         .always(function () {
           $btn.prop('disabled', false).html(textoBoton);
@@ -81,7 +93,12 @@ MODULO: COMPROBANTES ELECTRONICOS
           Swal.fire('Error', (r && r.msg) || 'No se pudo consultar.', 'error');
           return;
         }
-        Swal.fire('Consulta', r.msg, r.encontrado === false ? 'warning' : 'success')
+        var pendiente = r.estado === 'PENDIENTE';
+        Swal.fire(
+          pendiente ? 'Pendiente en SUNAT' : 'Consulta',
+          r.msg,
+          (r.encontrado === false || pendiente) ? 'warning' : 'success'
+        )
           .then(function () { location.reload(); });
       })
       .fail(function (xhr) {

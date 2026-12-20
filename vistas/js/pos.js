@@ -1086,7 +1086,12 @@ MODULO: PUNTO DE VENTA (POS)
 
     postComprobantes({ accion: 'emitir', id_venta: idVenta, tipo: tipo })
       .done(function (r) {
-        mostrarResultadoEmision(idVenta, textoVenta, r || {}, !!(r && r.ok));
+        mostrarResultadoEmision(
+          idVenta,
+          textoVenta,
+          r || {},
+          !!(r && r.ok && r.estado !== 'PENDIENTE')
+        );
       })
       .fail(function (xhr) {
         mostrarResultadoEmision(idVenta, textoVenta, respuesta(xhr), false);
@@ -1098,16 +1103,20 @@ MODULO: PUNTO DE VENTA (POS)
     if (!/^https?:\/\//i.test(pdf)) pdf = '';
 
     var rechazado = r.estado === 'RECHAZADA';
+    var pendiente = r.estado === 'PENDIENTE';
     var titulo = emitido
       ? 'Venta registrada'
       : (rechazado
         ? 'Venta registrada, comprobante rechazado'
-        : 'Venta registrada, comprobante pendiente');
+        : 'Venta registrada, pendiente en SUNAT');
     var mensaje = textoVenta + '<br><br>'
       + (r.msg || 'No se pudo emitir el comprobante.');
 
     if (rechazado) {
       mensaje += '<br><br>El PDF de un comprobante rechazado no tiene validez tributaria.';
+    }
+    if (pendiente) {
+      mensaje += '<br><br>NubeFact aún indica pendiente; no se volverá a enviar mientras no se confirme su estado.';
     }
     if (!pdf) {
       mensaje += '<br><br>NubeFact no devolvió una URL de PDF. No se abrirá un ticket interno para esta boleta o factura.';

@@ -305,6 +305,8 @@ devuelve PDF para una boleta/factura, el POS avisa y no abre el ticket interno.
 Un PDF de un comprobante rechazado no cambia su estado ni lo hace válido. Al
 consultar nuevamente el estado, los enlaces existentes se conservan si la
 respuesta de consulta no los incluye.
+Una respuesta sin aceptación ni datos explícitos de error se conserva como
+`PENDIENTE` y se vuelve a consultar antes de permitir cualquier reenvío.
 En el historial del POS, **Ver** abre el PDF de NubeFact si la venta tiene
 boleta/factura; si es una nota de venta, abre el ticket interno en HTML. No se
 genera un PDF automáticamente para las notas de venta; se descarga solo si el

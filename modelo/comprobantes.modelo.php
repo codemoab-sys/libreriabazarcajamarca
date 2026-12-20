@@ -7,7 +7,7 @@ require_once __DIR__ . "/series.modelo.php";
 COMPROBANTES ELECTRONICOS (NubeFact)
 
 Estados:
-  PENDIENTE      -> aun no se ha enviado a NubeFact
+  PENDIENTE      -> NubeFact aun no confirma la respuesta de SUNAT
   ENVIANDO       -> enviado, sin respuesta confirmada
   EMITIDA        -> aceptado por SUNAT
   RECHAZADA      -> SUNAT / NubeFact rechazo el documento
@@ -18,7 +18,7 @@ Estados:
 
 class ModeloComprobantes
 {
-    const ESTADOS_RECUPERABLES = ["ENVIANDO", "ERROR", "SIN_RESPUESTA"];
+    const ESTADOS_RECUPERABLES = ["ENVIANDO", "ERROR", "SIN_RESPUESTA", "PENDIENTE"];
 
     /*---------------------------------------------
     LECTURA
@@ -92,7 +92,7 @@ class ModeloComprobantes
     VENTAS PENDIENTES DE COMPROBANTE
 
     Incluye las ventas que aun no tienen comprobante y tambien las que
-    lo tienen en estado recuperable (ENVIANDO / ERROR / SIN_RESPUESTA),
+    lo tienen en estado recuperable (ENVIANDO / ERROR / SIN_RESPUESTA / PENDIENTE),
     que antes quedaban bloqueadas sin possibility de reintento.
     ---------------------------------------------*/
     static public function mdlVentasSinComprobante($filtros = [])
@@ -105,7 +105,7 @@ class ModeloComprobantes
                 JOIN clientes c ON c.id = v.id_cliente
                 LEFT JOIN comprobantes_electronicos ce ON ce.id_venta = v.id
                 WHERE v.estado = 'CONFIRMADA'
-                  AND (ce.id IS NULL OR ce.estado IN ('ENVIANDO','ERROR','SIN_RESPUESTA'))";
+                  AND (ce.id IS NULL OR ce.estado IN ('ENVIANDO','ERROR','SIN_RESPUESTA','PENDIENTE'))";
         $params = [];
         if (!empty($filtros["fecha_desde"])) {
             $sql .= " AND DATE(v.fecha) >= :desde";
@@ -180,6 +180,7 @@ class ModeloComprobantes
                   enlace_del_pdf = :pdf,
                   enlace_del_xml = :xml,
                   enlace_del_cdr = :cdr,
+                  sunat_ticket_numero = :ticket,
                   aceptada_por_sunat = :aceptada,
                   sunat_responsecode = :rc,
                   sunat_description = :desc,
@@ -200,6 +201,7 @@ class ModeloComprobantes
         $stmt->bindValue(":pdf", $datos["enlace_del_pdf"] ?? null);
         $stmt->bindValue(":xml", $datos["enlace_del_xml"] ?? null);
         $stmt->bindValue(":cdr", $datos["enlace_del_cdr"] ?? null);
+        $stmt->bindValue(":ticket", $datos["sunat_ticket_numero"] ?? null);
         $stmt->bindValue(
             ":aceptada",
             $aceptada,
@@ -234,6 +236,7 @@ class ModeloComprobantes
                   enlace_del_pdf = COALESCE(NULLIF(:pdf, ''), enlace_del_pdf),
                   enlace_del_xml = COALESCE(NULLIF(:xml, ''), enlace_del_xml),
                   enlace_del_cdr = COALESCE(NULLIF(:cdr, ''), enlace_del_cdr),
+                  sunat_ticket_numero = COALESCE(NULLIF(:ticket, ''), sunat_ticket_numero),
                   aceptada_por_sunat = :aceptada,
                   sunat_responsecode = :rc,
                   sunat_description = :desc,
@@ -252,6 +255,7 @@ class ModeloComprobantes
         $stmt->bindValue(":pdf", $datos["enlace_del_pdf"] ?? null);
         $stmt->bindValue(":xml", $datos["enlace_del_xml"] ?? null);
         $stmt->bindValue(":cdr", $datos["enlace_del_cdr"] ?? null);
+        $stmt->bindValue(":ticket", $datos["sunat_ticket_numero"] ?? null);
         $stmt->bindValue(
             ":aceptada",
             $aceptada,
