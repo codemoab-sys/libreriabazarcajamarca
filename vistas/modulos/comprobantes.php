@@ -172,6 +172,7 @@ $limiteEmision = strtotime("-3 days");
                                                     <?php if ($c["estado"] !== "EMITIDA" || (int)$c["anulado"] !== 1): ?>
                                                     <button type="button" class="btn btn-xs btn-warning btnConsultar" data-id="<?= (int)$c["id"] ?>" title="Consultar estado en NubeFact">
                                                         <i class="fa fa-search"></i>
+                                                        <?php if ($c["estado"] === "RECHAZADA"): ?>Consultar en NubeFact<?php endif; ?>
                                                     </button>
                                                     <?php endif; ?>
                                                     <?php if ($c["estado"] === "EMITIDA" && !(int)$c["anulado"]): ?>
