@@ -15,10 +15,98 @@ Perfiles del sistema:
 class ModeloUsuarios
 {
     const PERFILES = ["SuperAdministrador", "Administrador", "Ventas", "Caja", "Almacen"];
+    const LOGIN_MAX_INTENTOS = 5;
+    const LOGIN_MAX_INTENTOS_IP = 50;
 
     /*---------------------------------------------
     LECTURA (login)
     ---------------------------------------------*/
+    static public function mdlRegistrarIntentoLogin($usuarioHash, $ipHash)
+    {
+        $db = Conexion::conectar();
+        $nombreBloqueo = "login_" . substr(hash("sha256", $ipHash), 0, 58);
+        $stmt = $db->prepare("SELECT GET_LOCK(:nombre, 3)");
+        $stmt->bindValue(":nombre", $nombreBloqueo, PDO::PARAM_STR);
+        $stmt->execute();
+        $bloqueoObtenido = (int)$stmt->fetchColumn();
+        $stmt = null;
+        if ($bloqueoObtenido !== 1) {
+            throw new RuntimeException("No se pudo bloquear el registro de intentos de inicio de sesión.");
+        }
+
+        try {
+            $db->exec(
+                "DELETE FROM login_intentos
+                 WHERE creado_en < DATE_SUB(NOW(), INTERVAL 1 DAY)
+                 ORDER BY creado_en ASC
+                 LIMIT 100"
+            );
+            $stmt = $db->prepare(
+                "DELETE FROM login_intentos
+                 WHERE usuario_hash = :usuario
+                   AND ip_hash = :ip
+                   AND creado_en < DATE_SUB(NOW(), INTERVAL 15 MINUTE)"
+            );
+            $stmt->execute([":usuario" => $usuarioHash, ":ip" => $ipHash]);
+
+            $stmt = $db->prepare(
+                "SELECT COUNT(*) FROM login_intentos
+                 WHERE usuario_hash = :usuario AND ip_hash = :ip
+                   AND creado_en >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)"
+            );
+            $stmt->execute([":usuario" => $usuarioHash, ":ip" => $ipHash]);
+            if ((int)$stmt->fetchColumn() >= self::LOGIN_MAX_INTENTOS) {
+                return false;
+            }
+
+            $stmt = $db->prepare(
+                "SELECT COUNT(*) FROM login_intentos
+                 WHERE ip_hash = :ip
+                   AND creado_en >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)"
+            );
+            $stmt->execute([":ip" => $ipHash]);
+            if ((int)$stmt->fetchColumn() >= self::LOGIN_MAX_INTENTOS_IP) {
+                return false;
+            }
+
+            $stmt = $db->prepare(
+                "INSERT INTO login_intentos (usuario_hash, ip_hash, creado_en)
+                 VALUES (:usuario, :ip, NOW())"
+            );
+            $stmt->execute([":usuario" => $usuarioHash, ":ip" => $ipHash]);
+            return true;
+        } finally {
+            $stmt = $db->prepare("SELECT RELEASE_LOCK(:nombre)");
+            $stmt->bindValue(":nombre", $nombreBloqueo, PDO::PARAM_STR);
+            $stmt->execute();
+        }
+    }
+
+    static public function mdlLimpiarIntentosLogin($usuarioHash, $ipHash)
+    {
+        $db = Conexion::conectar();
+        $nombreBloqueo = "login_" . substr(hash("sha256", $ipHash), 0, 58);
+        $stmt = $db->prepare("SELECT GET_LOCK(:nombre, 3)");
+        $stmt->bindValue(":nombre", $nombreBloqueo, PDO::PARAM_STR);
+        $stmt->execute();
+        $bloqueoObtenido = (int)$stmt->fetchColumn();
+        $stmt = null;
+        if ($bloqueoObtenido !== 1) {
+            throw new RuntimeException("No se pudo limpiar el registro de intentos de inicio de sesión.");
+        }
+
+        try {
+            $stmt = $db->prepare(
+                "DELETE FROM login_intentos WHERE usuario_hash = :usuario AND ip_hash = :ip"
+            );
+            $stmt->execute([":usuario" => $usuarioHash, ":ip" => $ipHash]);
+        } finally {
+            $stmt = $db->prepare("SELECT RELEASE_LOCK(:nombre)");
+            $stmt->bindValue(":nombre", $nombreBloqueo, PDO::PARAM_STR);
+            $stmt->execute();
+        }
+    }
+
     static public function mdlMostrarUsuarios($tabla, $item, $valor)
     {
         /* Solo se permite consultar la tabla de usuarios y por su clave. */

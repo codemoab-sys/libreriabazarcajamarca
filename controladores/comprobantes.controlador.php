@@ -275,6 +275,9 @@ class ControladorComprobantes
                la misma fila (no se duplica el comprobante). */
             try {
                 $serieNumero = ModeloSeries::mdlReservar($tipoComprobante);
+            } catch (PDOException $e) {
+                error_log("Comprobantes reservar correlativo para reintento: " . $e->getMessage());
+                return ["codigo" => 500, "msg" => "No se pudo reservar el correlativo del comprobante."];
             } catch (Exception $e) {
                 return ["codigo" => 500, "msg" => $e->getMessage()];
             }
@@ -288,6 +291,9 @@ class ControladorComprobantes
             /* Comprobante nuevo: se reserva el correlativo. */
             try {
                 $serieNumero = ModeloSeries::mdlReservar($tipoComprobante);
+            } catch (PDOException $e) {
+                error_log("Comprobantes reservar correlativo: " . $e->getMessage());
+                return ["codigo" => 500, "msg" => "No se pudo reservar el correlativo del comprobante."];
             } catch (Exception $e) {
                 return ["codigo" => 500, "msg" => $e->getMessage()];
             }

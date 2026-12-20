@@ -22,6 +22,12 @@ Versión 1.0 · PHP 8.3 · MySQL 8 / MariaDB 10
 No se requiere acceso root, ni servicios permanentes, ni cron del sistema.
 El sistema funciona íntegramente bajo el hosting compartido con PHP + MySQL.
 
+Para Apache, habilite `mod_rewrite` y permita que `.htaccess` use las opciones
+`FileInfo` y `Options` (por ejemplo, `AllowOverride FileInfo Options`). Si el
+hosting tiene `AllowOverride None`, las rutas y bloqueos definidos en
+`.htaccess` no se aplican. Nginx no procesa `.htaccess`; en ese caso, configure
+las reglas equivalentes directamente en el servidor.
+
 ### 1.2 Extensiones de PHP obligatorias
 
 ```
@@ -139,6 +145,8 @@ define("DB_PASS", "clave_de_mysql");
 
 /* Clave para cifrar los secretos guardados en la base (token NubeFact). */
 define("APP_ENC_KEY", "cadena_aleatoria_de_32_caracteres");
+/* Solo si hay proxy TLS: IP del proxy inmediato, o lista separada por comas. */
+define("APP_TRUSTED_PROXIES", "");
 define("APP_TIMEZONE", "America/Lima");
 ```
 
@@ -149,7 +157,12 @@ Puntos importantes:
 | `DB_HOST` | Servidor MySQL | `localhost` en la mayoría de hostings; en VPS puede ser `127.0.0.1` o un socket |
 | `DB_NAME` | Nombre de la base | Al crear la base con otro nombre |
 | `APP_ENC_KEY` | Cifra los secretos de la base (token NubeFact) con AES-256-CBC | **Solo si pierde el token**: al cambiarla, los secretos ya cifrados quedan ilegibles y hay que volver a guardarlos |
+| `APP_TRUSTED_PROXIES` | IP(s) de proxies TLS que establecen `X-Forwarded-Proto` | Solo si Apache/PHP recibe HTTP desde un proxy HTTPS; use las IP(s) del proxy inmediato. Vacío si no hay proxy |
 | `APP_TIMEZONE` | Zona horaria del negocio | Si el negocio operara en otra zona |
+
+No habilite `APP_TRUSTED_PROXIES` con valores genéricos: el sistema solo confía
+en `X-Forwarded-Proto: https` cuando la conexión inmediata proviene de una IP
+incluida en esa lista.
 
 > `APP_ENC_KEY` es la clave maestra de cifrado. Guárdela en un lugar seguro:
 > si la pierde, el token de NubeFact cifrado en la base deja de poder leerse y
@@ -442,7 +455,9 @@ activar/desactivar sin tocar el código.
 El tipo elegido se guarda en la venta. Solo las boletas y facturas aparecen en
 **Comprobantes** y pueden enviarse a NubeFact; las notas de venta son internas.
 El módulo **Historial de ventas** lista los tres tipos. Antes de actualizar una
-instalación existente, aplique `actualizaciones/019_tipo_documento_venta.sql`.
+instalación existente, aplique `actualizaciones/019_tipo_documento_venta.sql`
+y `actualizaciones/020_login_intentos.sql`. Esta última limita a cinco los
+intentos fallidos por usuario e IP y a 50 por IP cada 15 minutos.
 
 ### 9.3 Cierre de caja (arqueo)
 

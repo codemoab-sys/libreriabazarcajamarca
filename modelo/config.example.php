@@ -29,6 +29,9 @@ Se usa para cifrar secretos guardados en la tabla `configuracion`
 ---------------------------------------------*/
 define("APP_ENC_KEY", "CAMBIAR-POR-32-CARACTERES-ALEATORIOS");
 
+/* IPs de proxies TLS de confianza, separadas por coma; vacío si no hay proxy. */
+define("APP_TRUSTED_PROXIES", "");
+
 /*---------------------------------------------
 ZONA HORARIA
 ---------------------------------------------*/

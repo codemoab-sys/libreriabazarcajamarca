@@ -18,32 +18,62 @@ class ControladorUsuarios
 
     static public function ctrIngresoUsuarioAjax($usuario, $password)
     {
-        $respuesta = ModeloUsuarios::mdlMostrarUsuarios("usuarios", "usuario", $usuario);
+        $usuario = trim((string)$usuario);
+        $password = (string)$password;
+        if ($usuario === "" || $password === "" || strlen($usuario) > 50 || strlen($password) > 4096) {
+            return ["ok" => false, "msg" => "Usuario o contrasena incorrectos."];
+        }
 
-        if (is_array($respuesta)) {
-            if ($respuesta["usuario"] === $usuario && checkPassword($password, $respuesta["password"])) {
-                if ($respuesta["estado"] == 1) {
-                    if (needsRehash($respuesta["password"])) {
-                        ModeloUsuarios::mdlActualizarPassword($respuesta["id"], hashPassword($password));
-                    }
-                    if (!session_regenerate_id(true)) {
-                        return ["ok" => false, "msg" => "No se pudo iniciar una sesion segura. Intenta nuevamente."];
-                    }
-                    $_SESSION["iniciarSesion"] = "ok";
-                    $_SESSION["id"] = $respuesta["id"];
-                    $_SESSION["nombre"] = $respuesta["nombre"];
-                    $_SESSION["usuario"] = $respuesta["usuario"];
-                    $_SESSION["foto"] = $respuesta["foto"] ?: self::FOTO_DEFAULT;
-                    $_SESSION["perfil"] = $respuesta["perfil"];
+        try {
+            $clave = (string)APP_ENC_KEY;
+            if ($clave === "") {
+                throw new RuntimeException("Falta la clave de la aplicación para el limitador de inicio de sesión.");
+            }
+            $ip = (string)($_SERVER["REMOTE_ADDR"] ?? "unknown");
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+                $ip = "unknown";
+            }
+            $usuarioHash = hash_hmac("sha256", mb_strtolower($usuario, "UTF-8"), $clave);
+            $ipHash = hash_hmac("sha256", $ip, $clave);
 
-                    auditar("USUARIO_INGRESO", "usuarios", (int)$respuesta["id"], ["usuario" => $respuesta["usuario"]]);
+            if (!ModeloUsuarios::mdlRegistrarIntentoLogin($usuarioHash, $ipHash)) {
+                return ["ok" => false, "msg" => "Demasiados intentos. Espera 15 minutos e intenta de nuevo."];
+            }
 
-                    return ["ok" => true, "nombre" => $respuesta["nombre"]];
-                }
+            $respuesta = ModeloUsuarios::mdlMostrarUsuarios("usuarios", "usuario", $usuario);
+            $credencialesValidas = is_array($respuesta)
+                && $respuesta["usuario"] === $usuario
+                && checkPassword($password, $respuesta["password"]);
+
+            if (!$credencialesValidas) {
+                return ["ok" => false, "msg" => "Usuario o contrasena incorrectos."];
+            }
+
+            ModeloUsuarios::mdlLimpiarIntentosLogin($usuarioHash, $ipHash);
+            if ($respuesta["estado"] != 1) {
                 return ["ok" => false, "msg" => "El usuario aun no esta activado."];
             }
+
+            if (needsRehash($respuesta["password"])) {
+                ModeloUsuarios::mdlActualizarPassword($respuesta["id"], hashPassword($password));
+            }
+            if (!session_regenerate_id(true)) {
+                return ["ok" => false, "msg" => "No se pudo iniciar una sesion segura. Intenta nuevamente."];
+            }
+            $_SESSION["iniciarSesion"] = "ok";
+            $_SESSION["id"] = $respuesta["id"];
+            $_SESSION["nombre"] = $respuesta["nombre"];
+            $_SESSION["usuario"] = $respuesta["usuario"];
+            $_SESSION["foto"] = $respuesta["foto"] ?: self::FOTO_DEFAULT;
+            $_SESSION["perfil"] = $respuesta["perfil"];
+
+            auditar("USUARIO_INGRESO", "usuarios", (int)$respuesta["id"], ["usuario" => $respuesta["usuario"]]);
+
+            return ["ok" => true, "nombre" => $respuesta["nombre"]];
+        } catch (Throwable $e) {
+            error_log("Inicio de sesion: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo completar el inicio de sesion. Intenta nuevamente."];
         }
-        return ["ok" => false, "msg" => "Usuario o contrasena incorrectos."];
     }
 
     /*=============================================

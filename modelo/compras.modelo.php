@@ -349,6 +349,9 @@ class ModeloCompras
                 $db->rollBack();
             }
             error_log("Compras mdlRegistrar: " . $e->getMessage());
+            if ($e instanceof PDOException) {
+                return ["ok" => false, "msg" => "No se pudo registrar la compra."];
+            }
             return ["ok" => false, "msg" => $e->getMessage() ?: "No se pudo registrar la compra."];
         }
     }

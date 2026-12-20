@@ -278,7 +278,8 @@ class ControladorProductos
             auditar("PRODUCTO_CREAR", "productos", $id, ["codigo" => $nuevos["codigo"], "nombre" => $nuevos["nombre"]]);
             return ["ok" => true, "msg" => "Producto registrado correctamente.", "id" => $id];
         } catch (Exception $e) {
-            return ["ok" => false, "msg" => "No se pudo registrar el producto: " . $e->getMessage()];
+            error_log("Productos ctrCrear: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo registrar el producto."];
         }
     }
 
@@ -324,6 +325,9 @@ class ControladorProductos
 
             auditar("PRODUCTO_EDITAR", "productos", $id, ["codigo" => $nuevos["codigo"]]);
             return ["ok" => true, "msg" => "Producto actualizado correctamente."];
+        } catch (PDOException $e) {
+            error_log("Productos ctrEditar: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo actualizar el producto."];
         } catch (Exception $e) {
             return ["ok" => false, "msg" => "No se pudo actualizar el producto: " . $e->getMessage()];
         }
@@ -412,6 +416,9 @@ class ControladorProductos
 
         try {
             $resultado = ModeloImagenes::mdlSubirAdicional($archivo, $idProducto);
+        } catch (PDOException $e) {
+            error_log("Productos ctrSubirImagen: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo procesar la imagen."];
         } catch (Exception $e) {
             auditar("PRODUCTO_IMAGEN_ERROR", "productos", $idProducto, ["error" => $e->getMessage()]);
             return ["ok" => false, "msg" => $e->getMessage()];
@@ -441,6 +448,9 @@ class ControladorProductos
 
         try {
             ModeloImagenes::mdlEliminarImagen($idImagen, $idProducto);
+        } catch (PDOException $e) {
+            error_log("Productos ctrEliminarImagenGaleria: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo eliminar la imagen."];
         } catch (Exception $e) {
             return ["ok" => false, "msg" => $e->getMessage()];
         }
@@ -468,6 +478,9 @@ class ControladorProductos
 
         try {
             ModeloImagenes::mdlMarcarPrincipal($idImagen, $idProducto);
+        } catch (PDOException $e) {
+            error_log("Productos ctrMarcarPrincipal: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo actualizar la portada."];
         } catch (Exception $e) {
             return ["ok" => false, "msg" => $e->getMessage()];
         }

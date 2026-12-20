@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/config.php";
+
 function iniciarSesionSegura()
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -12,8 +14,19 @@ function iniciarSesionSegura()
 
     $parametros = session_get_cookie_params();
     $parametros["httponly"] = true;
-    $parametros["secure"] = !empty($_SERVER["HTTPS"])
+    $httpsDirecto = !empty($_SERVER["HTTPS"])
         && strtolower((string)$_SERVER["HTTPS"]) !== "off";
+    $proxyIps = defined("APP_TRUSTED_PROXIES")
+        ? array_filter(array_map("trim", explode(",", (string)APP_TRUSTED_PROXIES)))
+        : [];
+    $ipRemota = (string)($_SERVER["REMOTE_ADDR"] ?? "");
+    $protocoloReenviado = strtolower(trim((string)($_SERVER["HTTP_X_FORWARDED_PROTO"] ?? "")));
+    $httpsDesdeProxy = !$httpsDirecto
+        && in_array($ipRemota, $proxyIps, true)
+        && filter_var($ipRemota, FILTER_VALIDATE_IP)
+        && $protocoloReenviado === "https";
+
+    $parametros["secure"] = $httpsDirecto || $httpsDesdeProxy;
     $parametros["samesite"] = "Lax";
     session_set_cookie_params($parametros);
 

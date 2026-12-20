@@ -141,7 +141,8 @@ class ControladorClientes
             auditar("CLIENTE_CREAR", "clientes", $id, ["numero" => $nuevo["numero_documento"], "nombre" => $nuevo["nombre"]]);
             return ["ok" => true, "msg" => "Cliente registrado correctamente.", "id" => $id];
         } catch (Exception $e) {
-            return ["ok" => false, "msg" => "No se pudo registrar el cliente: " . $e->getMessage()];
+            error_log("Clientes ctrCrear: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo registrar el cliente."];
         }
     }
 
@@ -165,7 +166,8 @@ class ControladorClientes
             auditar("CLIENTE_EDITAR", "clientes", $id, ["numero" => $validacion["datos"]["numero_documento"]]);
             return ["ok" => true, "msg" => "Cliente actualizado correctamente."];
         } catch (Exception $e) {
-            return ["ok" => false, "msg" => "No se pudo actualizar el cliente: " . $e->getMessage()];
+            error_log("Clientes ctrEditar: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo actualizar el cliente."];
         }
     }
 

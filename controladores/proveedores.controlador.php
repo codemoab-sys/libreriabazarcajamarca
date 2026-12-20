@@ -123,7 +123,8 @@ class ControladorProveedores
             auditar("PROVEEDOR_CREAR", "proveedores", $id, ["numero" => $nuevo["numero_documento"], "razon" => $nuevo["razon_social"]]);
             return ["ok" => true, "msg" => "Proveedor registrado correctamente.", "id" => $id];
         } catch (Exception $e) {
-            return ["ok" => false, "msg" => "No se pudo registrar el proveedor: " . $e->getMessage()];
+            error_log("Proveedores ctrCrear: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo registrar el proveedor."];
         }
     }
 
@@ -146,7 +147,8 @@ class ControladorProveedores
             auditar("PROVEEDOR_EDITAR", "proveedores", $id, ["numero" => $validacion["datos"]["numero_documento"]]);
             return ["ok" => true, "msg" => "Proveedor actualizado correctamente."];
         } catch (Exception $e) {
-            return ["ok" => false, "msg" => "No se pudo actualizar el proveedor: " . $e->getMessage()];
+            error_log("Proveedores ctrEditar: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo actualizar el proveedor."];
         }
     }
 

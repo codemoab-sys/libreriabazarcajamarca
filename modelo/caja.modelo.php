@@ -77,7 +77,8 @@ class ModeloCaja
             if ($db->inTransaction()) {
                 $db->rollBack();
             }
-            return ["ok" => false, "msg" => $e->getMessage()];
+            error_log("Caja mdlAbrir: " . $e->getMessage());
+            return ["ok" => false, "msg" => "No se pudo abrir la caja."];
         }
     }
 
