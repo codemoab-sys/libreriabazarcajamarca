@@ -41,9 +41,10 @@ $limiteEmision = strtotime("-3 days");
                                         <thead>
                                             <tr>
                                                 <th>Venta</th>
+                                                <th>Tipo</th>
                                                 <th>Fecha</th>
                                                 <th>Cliente</th>
-                                                <th>Documento</th>
+                                                <th>Doc. cliente</th>
                                                 <th class="text-right">Total</th>
                                                 <th>Estado</th>
                                                 <th>Acciones</th>
@@ -59,6 +60,7 @@ $limiteEmision = strtotime("-3 days");
                                             ?>
                                             <tr data-id-venta="<?= (int)$v["id"] ?>">
                                                 <td><?= h($v["codigo"]) ?></td>
+                                                <td><?= $v["tipo_comprobante"] === "FACTURA" ? "Factura" : "Boleta" ?></td>
                                                 <td>
                                                     <?= h($v["fecha"]) ?>
                                                     <?php if ($fueraDePlazo): ?>
@@ -117,6 +119,7 @@ $limiteEmision = strtotime("-3 days");
                                         <thead>
                                             <tr>
                                                 <th>Comprobante</th>
+                                                <th>Tipo</th>
                                                 <th>Venta</th>
                                                 <th>Cliente</th>
                                                 <th>Fecha</th>
@@ -131,6 +134,7 @@ $limiteEmision = strtotime("-3 days");
                                             <?php foreach ($emitidos as $c): ?>
                                             <tr data-id="<?= (int)$c["id"] ?>">
                                                 <td><?= h($c["serie"]) ?>-<?= (int)$c["numero"] ?></td>
+                                                <td><?= (int)$c["tipo_de_comprobante"] === 1 ? "Factura" : "Boleta" ?></td>
                                                 <td><?= h($c["venta_codigo"]) ?></td>
                                                 <td><?= h($c["cliente_denominacion"]) ?></td>
                                                 <td><?= h($c["fecha_emision"]) ?></td>

@@ -28,6 +28,7 @@ $rutasPermitidas = [
     "nueva_compra" => ["SuperAdministrador", "Administrador", "Almacen"],
     "inventario" => ["SuperAdministrador", "Administrador", "Almacen"],
     "pos" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"],
+    "historial_ventas" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"],
     "ticket" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"],
     "ticket_pdf" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"],
     "configuracion" => ["SuperAdministrador", "Administrador"],
@@ -252,6 +253,7 @@ if ($rutaActual === "ticket_pdf") {
     <script src="<?= versionarRecurso('vistas/js/compras.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/inventario.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/pos.js') ?>"></script>
+    <script src="<?= versionarRecurso('vistas/js/historial_ventas.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/configuracion.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/reportes.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/comprobantes.js') ?>"></script>

@@ -63,7 +63,7 @@ class ModeloComprobantes
                        v.codigo AS venta_codigo
                 FROM comprobantes_electronicos ce
                 JOIN ventas v ON v.id = ce.id_venta
-                WHERE 1=1";
+                WHERE ce.tipo_de_comprobante IN (1, 2)";
         $params = [];
         if (!empty($filtros["estado"])) {
             $sql .= " AND ce.estado = :estado";
@@ -97,7 +97,7 @@ class ModeloComprobantes
     ---------------------------------------------*/
     static public function mdlVentasSinComprobante($filtros = [])
     {
-        $sql = "SELECT v.id, v.codigo, v.fecha, v.total, v.estado,
+        $sql = "SELECT v.id, v.codigo, v.fecha, v.total, v.estado, v.tipo_comprobante,
                        c.nombre AS cliente_nombre, c.tipo_documento, c.numero_documento,
                        ce.id AS id_comprobante, ce.serie, ce.numero AS numero_comprobante,
                        ce.estado AS estado_comprobante, ce.intentos, ce.ultimo_intento
@@ -105,6 +105,7 @@ class ModeloComprobantes
                 JOIN clientes c ON c.id = v.id_cliente
                 LEFT JOIN comprobantes_electronicos ce ON ce.id_venta = v.id
                 WHERE v.estado = 'CONFIRMADA'
+                  AND v.tipo_comprobante IN ('BOLETA', 'FACTURA')
                   AND (ce.id IS NULL OR ce.estado IN ('ENVIANDO','ERROR','SIN_RESPUESTA','PENDIENTE'))";
         $params = [];
         if (!empty($filtros["fecha_desde"])) {

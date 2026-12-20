@@ -147,6 +147,15 @@ class ControladorComprobantes
             return ["codigo" => 422, "msg" => "Solo se pueden emitir comprobantes de ventas confirmadas."];
         }
 
+        $tipoComprobante = strtoupper(trim((string)($venta["tipo_comprobante"] ?? "")));
+        if (!in_array($tipoComprobante, ["FACTURA", "BOLETA"], true)) {
+            return ["codigo" => 422, "msg" => "Las notas de venta son internas y no se envian a NubeFact ni a SUNAT."];
+        }
+        $tipoSolicitado = strtoupper(trim((string)$tipoSolicitado));
+        if ($tipoSolicitado !== "" && $tipoSolicitado !== "AUTO" && $tipoSolicitado !== $tipoComprobante) {
+            return ["codigo" => 422, "msg" => "El tipo solicitado no coincide con el documento seleccionado para esta venta."];
+        }
+
         $existente = ModeloComprobantes::mdlMostrarPorVenta((int)$idVenta);
 
         /* --- Ya existe un comprobante: se decide segun su estado --- */
@@ -168,13 +177,6 @@ class ControladorComprobantes
         $cliente = ModeloClientes::mdlObtener((int)$venta["id_cliente"]);
         if (!$cliente) {
             return ["codigo" => 404, "msg" => "Cliente no encontrado."];
-        }
-
-        /* Tipo de comprobante: por defecto segun cliente */
-        if ($tipoSolicitado === "FACTURA" || $tipoSolicitado === "BOLETA") {
-            $tipoComprobante = $tipoSolicitado;
-        } else {
-            $tipoComprobante = $cliente["tipo_documento"] === "6" ? "FACTURA" : "BOLETA";
         }
 
         /* Validacion de cliente para factura */

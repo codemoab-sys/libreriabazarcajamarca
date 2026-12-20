@@ -453,6 +453,7 @@ CREATE TABLE `ventas` (
   `id_cliente` int unsigned NOT NULL,
   `id_usuario` int unsigned NOT NULL,
   `id_caja` int unsigned DEFAULT NULL,
+  `tipo_comprobante` varchar(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'NOTA',
   `fecha` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `subtotal` decimal(12,2) NOT NULL DEFAULT '0.00',
   `igv` decimal(12,2) NOT NULL DEFAULT '0.00',

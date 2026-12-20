@@ -347,16 +347,17 @@ class ModeloPOS
 
             /* --- 5. Venta --- */
             $stmt = $db->prepare("INSERT INTO ventas
-                    (codigo, id_cliente, id_usuario, id_caja, fecha,
+                    (codigo, id_cliente, id_usuario, id_caja, tipo_comprobante, fecha,
                      subtotal, igv, total, total_pagado, vuelto, estado, observacion)
                     VALUES
-                    (:codigo, :id_cliente, :id_usuario, :id_caja, NOW(),
+                    (:codigo, :id_cliente, :id_usuario, :id_caja, :tipo_comprobante, NOW(),
                      :subtotal, :igv, :total, :total_pagado, :vuelto, 'CONFIRMADA', :observacion)");
             $stmt->execute([
                 ":codigo" => $codigo,
                 ":id_cliente" => (int)$datos["id_cliente"],
                 ":id_usuario" => (int)$datos["id_usuario"],
                 ":id_caja" => $idApertura,
+                ":tipo_comprobante" => $datos["tipo_comprobante"],
                 ":subtotal" => $totales["subtotal"],
                 ":igv" => $totales["igv"],
                 ":total" => $totalVenta,
@@ -715,6 +716,12 @@ class ModeloPOS
             $params[":estado"] = $estado;
         }
 
+        $tipoComprobante = strtoupper(trim((string)($filtros["tipo_comprobante"] ?? "")));
+        if (in_array($tipoComprobante, ["NOTA", "BOLETA", "FACTURA"], true)) {
+            $where[] = "v.tipo_comprobante = :tipo_comprobante";
+            $params[":tipo_comprobante"] = $tipoComprobante;
+        }
+
         if (!empty($filtros["fecha_desde"])) {
             $where[] = "v.fecha >= :fecha_desde";
             $params[":fecha_desde"] = $filtros["fecha_desde"] . " 00:00:00";
@@ -738,7 +745,10 @@ class ModeloPOS
         $pagina = max(1, min($paginas, (int)($filtros["pagina"] ?? 1)));
         $desde = ($pagina - 1) * $porPagina;
 
-        $stmt = $db->prepare("SELECT v.id, v.codigo, v.fecha, v.subtotal, v.igv, v.total,
+        $stmt = $db->prepare("SELECT v.id, v.codigo, v.fecha, v.tipo_comprobante,
+                                     ce.serie AS comprobante_serie, ce.numero AS comprobante_numero,
+                                     ce.estado AS comprobante_estado,
+                                     v.subtotal, v.igv, v.total,
                                      v.total_pagado, v.vuelto, v.estado, v.observacion,
                                      c.nombre AS cliente, u.nombre AS usuario,
                                      (SELECT COUNT(*) FROM venta_detalle d WHERE d.id_venta = v.id) AS items,
@@ -749,6 +759,7 @@ class ModeloPOS
                               FROM ventas v
                               JOIN clientes c ON c.id = v.id_cliente
                               JOIN usuarios u ON u.id = v.id_usuario
+                              LEFT JOIN comprobantes_electronicos ce ON ce.id_venta = v.id
                               WHERE " . $sqlWhere . "
                               ORDER BY v.id DESC
                               LIMIT " . (int)$desde . ", " . (int)$porPagina);

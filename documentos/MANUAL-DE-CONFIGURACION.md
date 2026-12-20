@@ -307,10 +307,12 @@ consultar nuevamente el estado, los enlaces existentes se conservan si la
 respuesta de consulta no los incluye.
 Una respuesta sin aceptación ni datos explícitos de error se conserva como
 `PENDIENTE` y se vuelve a consultar antes de permitir cualquier reenvío.
-En el historial del POS, **Ver** abre el PDF de NubeFact si la venta tiene
-boleta/factura; si es una nota de venta, abre el ticket interno en HTML. No se
-genera un PDF automáticamente para las notas de venta; se descarga solo si el
-usuario pulsa expresamente «Descargar PDF».
+El menú **Historial de ventas** muestra boletas, facturas y notas de venta, con
+filtros por tipo, estado y fecha. **Ver** abre la vista del documento: para
+boleta o factura muestra el PDF de NubeFact y sus enlaces disponibles; para una
+nota muestra el ticket interno en HTML. Descargar PDF en una nota es una acción
+manual; nunca se genera automáticamente por cada venta. Las notas no se envían
+a NubeFact ni a SUNAT.
 
 ---
 
@@ -376,8 +378,8 @@ Las imágenes se guardan en `vistas/img/productos/<id_producto>/`.
 |---|---|
 | **SuperAdministrador** | Todo, incluidos Configuración, Usuarios, Métodos de pago, Importar productos y Auditoría |
 | **Administrador** | Catálogo, comercial, ventas, inventario, caja, configuración y reportes (sin Usuarios, Métodos de pago ni Auditoría) |
-| **Ventas** | Punto de venta, clientes, comprobantes y reportes de caja |
-| **Caja** | Punto de venta, caja, clientes, comprobantes y reportes de caja |
+| **Ventas** | Punto de venta, historial de ventas, clientes, comprobantes y reportes de caja |
+| **Caja** | Punto de venta, historial de ventas, caja, clientes, comprobantes y reportes de caja |
 | **Almacen** | Productos, compras, kardex, proveedores, importación de productos y reportes |
 
 El control de acceso se aplica **tanto en las páginas HTML** como en los
@@ -431,9 +433,16 @@ activar/desactivar sin tocar el código.
 4. Registre el pago. Se admiten **pagos mixtos** (efectivo, Yape, Plin,
    tarjeta, transferencia). El sistema valida que la suma cubra el total.
 5. Confirme: se descuenta el stock, se registra el kardex, se anota el
-   movimiento en caja y se genera el **ticket interno** con numeración propia
-   (`T001-000001`).
-6. Imprima el ticket (la impresión queda registrada en el historial).
+   movimiento en caja y se asigna a la venta un código interno (`T001-000001`).
+   Si eligió boleta o factura, el sistema la envía a NubeFact; si eligió nota,
+   queda como documento interno y no se envía a SUNAT.
+6. La nota de venta puede imprimirse desde su ticket interno. Boletas y facturas
+   muestran el PDF devuelto por NubeFact.
+
+El tipo elegido se guarda en la venta. Solo las boletas y facturas aparecen en
+**Comprobantes** y pueden enviarse a NubeFact; las notas de venta son internas.
+El módulo **Historial de ventas** lista los tres tipos. Antes de actualizar una
+instalación existente, aplique `actualizaciones/019_tipo_documento_venta.sql`.
 
 ### 9.3 Cierre de caja (arqueo)
 
@@ -481,6 +490,10 @@ El ticket interno se puede imprimir de dos formas:
 - **En PDF** (botón *Descargar PDF*): genera el archivo con el ancho exacto de
   una impresora térmica de 80 mm. Es la opción recomendada para imprimir
   directamente desde el sistema.
+
+Estas opciones son solo para notas de venta. Para boletas y facturas se abre el
+PDF de NubeFact; si la API no entrega `enlace_del_pdf`, se usa el `enlace` único
+con la extensión `.pdf`, según su guía.
 
 Ambos formatos llevan la misma numeración (serie `T`) y la misma leyenda
 *«Documento interno - no es comprobante tributario»*.

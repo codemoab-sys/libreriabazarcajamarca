@@ -101,6 +101,7 @@ class ControladorPOS
         return ModeloPOS::mdlListarVentas([
             "busqueda" => limpiarTexto($filtros["busqueda"] ?? "", 60),
             "estado" => strtoupper(trim((string)($filtros["estado"] ?? ""))),
+            "tipo_comprobante" => strtoupper(trim((string)($filtros["tipo_comprobante"] ?? ""))),
             "fecha_desde" => soloFecha($filtros["fecha_desde"] ?? ""),
             "fecha_hasta" => soloFecha($filtros["fecha_hasta"] ?? ""),
             "pagina" => max(1, (int)($filtros["pagina"] ?? 1)),
@@ -120,11 +121,6 @@ class ControladorPOS
             return ["ok" => false, "msg" => "La venta solicitada no existe."];
         }
 
-        $comprobante = ModeloComprobantes::mdlMostrarPorVenta($id);
-        $venta["comprobante"] = $comprobante ? [
-            "estado" => $comprobante["estado"],
-            "enlace_del_pdf" => $comprobante["enlace_del_pdf"],
-        ] : null;
         $venta["anulable"] = ($venta["estado"] === "CONFIRMADA");
         return ["ok" => true, "venta" => $venta];
     }
@@ -141,6 +137,10 @@ class ControladorPOS
         }
 
         $errores = [];
+        $tipoComprobante = strtoupper(trim((string)($datos["comprobante"] ?? "")));
+        if (!in_array($tipoComprobante, ["NOTA", "BOLETA", "FACTURA"], true)) {
+            $errores["comprobante"] = "Selecciona Nota de venta, Boleta o Factura.";
+        }
 
         /* --- cliente --- */
         $idCliente = (int)($datos["id_cliente"] ?? 0);
@@ -292,6 +292,7 @@ class ControladorPOS
         $resultado = ModeloPOS::mdlRegistrarVenta([
             "id_cliente" => $idCliente,
             "id_usuario" => (int)$idUsuario,
+            "tipo_comprobante" => $tipoComprobante,
             "detalle" => $detalle,
             "pagos" => $pagos,
             "observacion" => $observacion,
@@ -307,6 +308,7 @@ class ControladorPOS
             "ok" => true,
             "id" => $resultado["id"],
             "codigo" => $resultado["codigo"],
+            "tipo_comprobante" => $tipoComprobante,
             "msg" => "Venta " . $resultado["codigo"] . " registrada correctamente.",
             "totales" => $resultado["totales"],
             "total_pagado" => $resultado["total_pagado"],
@@ -324,6 +326,7 @@ class ControladorPOS
 
         auditar("VENTA_REGISTRAR", "ventas", $resultado["id"], [
             "codigo" => $resultado["codigo"],
+            "tipo_comprobante" => $tipoComprobante,
             "total" => $resultado["totales"]["total"],
             "pagos" => count($pagos),
             "precios_modificados" => $resultado["precios_modificados"] ?? [],
@@ -381,7 +384,7 @@ class ControladorPOS
         }
 
         $venta["comprobante"] = ModeloComprobantes::mdlMostrarPorVenta($id);
-        if (!$venta["comprobante"]) {
+        if (!$venta["comprobante"] && ($venta["tipo_comprobante"] ?? "NOTA") === "NOTA") {
             $venta["ticket"]["token_compartir"] = ModeloPOS::mdlAsegurarTokenCompartirTicket($id);
         }
 

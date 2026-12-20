@@ -169,6 +169,7 @@ $nubefactRuta = trim((string)ModeloConfiguracion::mdlObtener("nubefact_ruta", ""
                             <thead>
                                 <tr>
                                     <th style="width:130px">Código</th>
+                                    <th style="width:150px">Documento</th>
                                     <th style="width:130px">Fecha</th>
                                     <th>Cliente</th>
                                     <th style="width:150px">Pagos</th>
@@ -180,7 +181,7 @@ $nubefactRuta = trim((string)ModeloConfiguracion::mdlObtener("nubefact_ruta", ""
                                 </tr>
                             </thead>
                             <tbody id="tablaVentas">
-                                <tr><td colspan="9" class="text-center text-muted">Cargando ventas...</td></tr>
+                                <tr><td colspan="10" class="text-center text-muted">Cargando ventas...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -222,7 +223,7 @@ MODAL: RESUMEN Y PAGO POS
                 </table>
 
                 <div class="form-group">
-                    <label>Comprobante electrónico</label>
+                    <label>Documento de venta</label>
                     <input type="hidden" id="comprobantePOS" value="">
                     <div class="pos-tipo-comprobante" role="group" aria-label="Tipo de comprobante">
                         <button type="button" class="btn btn-default" data-comprobante="NOTA"

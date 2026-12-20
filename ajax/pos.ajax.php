@@ -37,6 +37,7 @@ switch ($accion) {
         jsonOk(ControladorPOS::ctrListarVentas([
             "busqueda" => $_POST["busqueda"] ?? "",
             "estado" => $_POST["estado"] ?? "",
+            "tipo_comprobante" => $_POST["tipo_comprobante"] ?? "",
             "fecha_desde" => $_POST["fecha_desde"] ?? "",
             "fecha_hasta" => $_POST["fecha_hasta"] ?? "",
             "pagina" => (int)($_POST["pagina"] ?? 1),

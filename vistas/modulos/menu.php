@@ -34,6 +34,8 @@
         ["label" => "VENTAS"],
         ["url" => "pos", "icon" => "fa-shopping-cart", "text" => "Punto de venta",
          "roles" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"]],
+        ["url" => "historial_ventas", "icon" => "fa-history", "text" => "Historial de ventas",
+         "roles" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"]],
         ["url" => "comprobantes", "icon" => "fa-file-text-o", "text" => "Comprobantes",
          "roles" => ["SuperAdministrador", "Administrador", "Caja", "Ventas"]],
 

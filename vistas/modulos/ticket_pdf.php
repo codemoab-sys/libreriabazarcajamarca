@@ -1,9 +1,9 @@
 <?php
 /*=============================================
-VISTA: TICKET INTERNO EN PDF
+VISTA: PDF DEL DOCUMENTO DE VENTA
 
-Descarga la representacion del ticket interno en formato PDF
-(ancho de 80 mm, para impresora termica).
+Redirige comprobantes electronicos al PDF de NubeFact; para notas de venta
+genera el PDF interno bajo demanda.
 =============================================*/
 
 require_once __DIR__ . "/../../controladores/ticket_pdf.controlador.php";
@@ -15,6 +15,11 @@ if (!$resultado["ok"]) {
     http_response_code(404);
     header("Content-Type: text/plain; charset=utf-8");
     echo "Ticket no disponible: " . ($resultado["msg"] ?? "");
+    exit;
+}
+
+if (!empty($resultado["url"])) {
+    header("Location: " . $resultado["url"], true, 302);
     exit;
 }
 

@@ -20,17 +20,51 @@ $empresa = $respuesta["empresa"];
 $ticket = $venta["ticket"];
 $numero = str_pad((int)$ticket["numero"], 6, "0", STR_PAD_LEFT);
 $comprobante = $venta["comprobante"] ?? null;
-$tipoDocumentoWhatsApp = "nota de venta";
-$urlWhatsApp = "";
-if ($comprobante) {
-    $tipoDocumentoWhatsApp = (int)$comprobante["tipo_de_comprobante"] === 1
-        ? "factura electronica" : "boleta electronica";
-    $urlComprobante = $comprobante["enlace_del_pdf"] ?: $comprobante["enlace"];
-    $esquemaComprobante = strtolower((string)parse_url((string)$urlComprobante, PHP_URL_SCHEME));
-    if ($comprobante["estado"] === "EMITIDA" && in_array($esquemaComprobante, ["http", "https"], true)) {
-        $urlWhatsApp = (string)$urlComprobante;
+$tipoVenta = strtoupper((string)($venta["tipo_comprobante"] ?? "NOTA"));
+$esComprobanteElectronico = in_array($tipoVenta, ["BOLETA", "FACTURA"], true);
+$validarUrlApi = function ($url) {
+    $url = trim((string)$url);
+    $esquema = strtolower((string)parse_url($url, PHP_URL_SCHEME));
+    return filter_var($url, FILTER_VALIDATE_URL)
+        && in_array($esquema, ["http", "https"], true)
+        ? $url : "";
+};
+$urlPdfNubeFact = "";
+if ($esComprobanteElectronico) {
+    $urlPdfNubeFact = $validarUrlApi($comprobante["enlace_del_pdf"] ?? "");
+    if ($urlPdfNubeFact === "") {
+        $enlaceNubeFact = $validarUrlApi($comprobante["enlace"] ?? "");
+        if ($enlaceNubeFact !== "") {
+            $posicionParametros = strcspn($enlaceNubeFact, "?#");
+            $rutaNubeFact = substr($enlaceNubeFact, 0, $posicionParametros);
+            if (!preg_match('/\.pdf$/i', $rutaNubeFact)) {
+                $rutaNubeFact .= ".pdf";
+            }
+            $urlPdfNubeFact = $validarUrlApi(
+                $rutaNubeFact . substr($enlaceNubeFact, $posicionParametros)
+            );
+        }
     }
 }
+$urlXmlNubeFact = $esComprobanteElectronico
+    ? $validarUrlApi(is_array($comprobante) ? ($comprobante["enlace_del_xml"] ?? "") : "") : "";
+$urlCdrNubeFact = $esComprobanteElectronico
+    ? $validarUrlApi(is_array($comprobante) ? ($comprobante["enlace_del_cdr"] ?? "") : "") : "";
+$tipoDocumentoWhatsApp = "nota de venta";
+$urlWhatsApp = "";
+if ($esComprobanteElectronico && is_array($comprobante)) {
+    $tipoDocumentoWhatsApp = $tipoVenta === "FACTURA" ? "factura electronica" : "boleta electronica";
+    $urlComprobante = $urlPdfNubeFact ?: $validarUrlApi($comprobante["enlace"] ?? "");
+    if ($comprobante["estado"] === "EMITIDA" && $urlComprobante !== "") {
+        $urlWhatsApp = $urlComprobante;
+    }
+}
+$tituloDocumento = !$esComprobanteElectronico
+    ? "Ticket interno"
+    : ($tipoVenta === "FACTURA" ? "Factura electrónica" : "Boleta electrónica");
+$numeroDocumento = $esComprobanteElectronico && is_array($comprobante)
+    ? $comprobante["serie"] . "-" . (int)$comprobante["numero"]
+    : ($esComprobanteElectronico ? "Pendiente de emisión" : $venta["codigo"]);
 ?>
 
 <style>
@@ -63,11 +97,18 @@ if ($comprobante) {
 .ticket-impresion td { padding: 1px 0; vertical-align: top; }
 .ticket-impresion .der { text-align: right; }
 .ticket-impresion hr { border-top: 1px dashed #000; margin: 6px 0; }
+.pdf-nubefact {
+    width: 100%; height: calc(100vh - 230px); min-height: 600px;
+    border: 1px solid #ccc; background: #fff;
+}
+@media (max-width: 767px) {
+    .pdf-nubefact { height: 75vh; min-height: 480px; }
+}
 </style>
 
 <div class="content-wrapper">
     <section class="content-header no-print">
-        <h1>Ticket interno <small><?= h($venta["codigo"]) ?></small></h1>
+        <h1><?= h($tituloDocumento) ?> <small><?= h($numeroDocumento) ?></small></h1>
         <ol class="breadcrumb">
             <li><a href="principal"><i class="fa fa-dashboard"></i> Inicio</a></li>
             <li><a href="pos">Punto de venta</a></li>
@@ -78,6 +119,22 @@ if ($comprobante) {
     <section class="content">
 
         <div class="text-center no-print" style="margin-bottom:12px">
+            <?php if ($esComprobanteElectronico): ?>
+                <?php if ($urlPdfNubeFact !== ""): ?>
+                <a href="<?= h($urlPdfNubeFact) ?>" target="_blank" rel="noopener noreferrer"
+                    class="btn btn-primary">
+                    <i class="fa fa-file-pdf-o"></i> Abrir PDF de NubeFact
+                </a>
+                <?php endif; ?>
+                <?php if ($urlXmlNubeFact !== ""): ?>
+                <a href="<?= h($urlXmlNubeFact) ?>" target="_blank" rel="noopener noreferrer"
+                    class="btn btn-success"><i class="fa fa-file-code-o"></i> XML</a>
+                <?php endif; ?>
+                <?php if ($urlCdrNubeFact !== ""): ?>
+                <a href="<?= h($urlCdrNubeFact) ?>" target="_blank" rel="noopener noreferrer"
+                    class="btn btn-info"><i class="fa fa-file-archive-o"></i> CDR</a>
+                <?php endif; ?>
+            <?php else: ?>
             <button type="button" class="btn btn-primary" id="btnImprimirTicket">
                 <i class="fa fa-print"></i> Imprimir ticket
             </button>
@@ -85,15 +142,47 @@ if ($comprobante) {
                 class="btn btn-default" id="btnPdfTicket">
                 <i class="fa fa-file-pdf-o"></i> Descargar PDF
             </a>
+            <?php endif; ?>
+            <?php if (!$esComprobanteElectronico || $urlWhatsApp !== ""): ?>
             <button type="button" class="btn btn-success" id="btnEnviarWhatsApp"
                 data-url="<?= h($urlWhatsApp) ?>"
                 data-tipo="<?= h($tipoDocumentoWhatsApp) ?>"
                 data-ticket-token="<?= h($ticket["token_compartir"] ?? "") ?>">
                 <i class="fa fa-whatsapp"></i> Enviar a WhatsApp
             </button>
+            <?php endif; ?>
             <a href="pos" class="btn btn-default"><i class="fa fa-arrow-left"></i> Volver al POS</a>
         </div>
 
+        <?php if ($esComprobanteElectronico): ?>
+            <?php if (is_array($comprobante) && $comprobante["estado"] === "RECHAZADA"): ?>
+            <div class="callout callout-danger">
+                El comprobante fue rechazado por SUNAT. El PDF de NubeFact no lo convierte en válido.
+            </div>
+            <?php elseif (is_array($comprobante) && $comprobante["estado"] === "PENDIENTE"): ?>
+            <div class="callout callout-warning">
+                El comprobante sigue pendiente de respuesta de SUNAT.
+            </div>
+            <?php endif; ?>
+
+            <?php if ($urlPdfNubeFact !== ""): ?>
+            <iframe class="pdf-nubefact" src="<?= h($urlPdfNubeFact) ?>"
+                title="<?= h($tituloDocumento) ?> <?= h($numeroDocumento) ?>"
+                referrerpolicy="no-referrer"></iframe>
+            <p class="text-muted no-print">
+                Si el PDF no se muestra aquí, usa «Abrir PDF de NubeFact».
+            </p>
+            <?php else: ?>
+            <div class="callout callout-warning">
+                <h4><?= is_array($comprobante) ? "PDF de NubeFact no disponible" : "Comprobante electrónico pendiente" ?></h4>
+                <p><?= is_array($comprobante)
+                    ? "NubeFact no devolvió un enlace PDF para este comprobante."
+                    : "La venta fue seleccionada como " . strtolower($tituloDocumento) . ", pero todavía no tiene un comprobante registrado en NubeFact." ?>
+                    No se generará un ticket interno en su lugar.</p>
+                <p>Consulta el comprobante en el módulo <a href="comprobantes">Comprobantes</a>.</p>
+            </div>
+            <?php endif; ?>
+        <?php else: ?>
         <div class="ticket-impresion">
             <?php $logoTicket = ControladorConfiguracion::ctrRutaImagenMarca("logo"); ?>
             <?php if ($logoTicket !== ""): ?>
@@ -201,6 +290,7 @@ if ($comprobante) {
             <div class="centro"><small>Impresiones: <?= (int)$ticket["impresiones"] ?></small></div>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
 
     </section>
 </div>
