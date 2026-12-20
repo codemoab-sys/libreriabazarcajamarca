@@ -188,12 +188,24 @@ class ControladorComprobantes
                     "origen" => "reemision",
                 ]);
 
+                $enlace = !empty($campos["enlace"]) ? $campos["enlace"] : ($existente["enlace"] ?? null);
+                $pdf = !empty($campos["enlace_del_pdf"])
+                    ? $campos["enlace_del_pdf"] : ($existente["enlace_del_pdf"] ?? null);
+                $xml = !empty($campos["enlace_del_xml"])
+                    ? $campos["enlace_del_xml"] : ($existente["enlace_del_xml"] ?? null);
+                $cdr = !empty($campos["enlace_del_cdr"])
+                    ? $campos["enlace_del_cdr"] : ($existente["enlace_del_cdr"] ?? null);
+
                 return [
                     "codigo" => 200,
                     "msg" => "El comprobante ya existia en NubeFact. Estado actualizado a " . $estado . ".",
                     "id" => (int)$existente["id"],
                     "estado" => $estado,
                     "verificado" => true,
+                    "enlace" => $enlace,
+                    "pdf" => $pdf,
+                    "xml" => $xml,
+                    "cdr" => $cdr,
                 ];
             }
         }
@@ -351,6 +363,8 @@ class ControladorComprobantes
                 "id" => $idComprobante,
                 "enlace" => $enlace,
                 "pdf" => $pdf,
+                "xml" => $xml,
+                "cdr" => $cdr,
                 "estado" => $estado,
             ];
         }

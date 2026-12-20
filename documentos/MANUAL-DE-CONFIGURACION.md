@@ -297,7 +297,11 @@ El JSON se construye respetando el manual oficial de NubeFact. Puntos clave:
 
 El JSON enviado y la respuesta recibida quedan guardados en
 `comprobantes_electronicos.json_enviado` y `.json_respuesta`, y se pueden ver
-en el detalle del comprobante (botón del ojo).
+en el detalle del comprobante (botón del ojo). Los enlaces recibidos de
+NubeFact se guardan en `enlace_del_pdf`, `enlace_del_xml` y `enlace_del_cdr`;
+el POS abre el PDF devuelto por la OSE (por defecto, formato TICKET). Al
+consultar nuevamente el estado, los enlaces existentes se conservan si la
+respuesta de consulta no los incluye.
 
 ---
 
