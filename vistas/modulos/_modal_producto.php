@@ -115,6 +115,7 @@ Se usa desde el POS y desde Nueva compra.
                 <div class="form-group" style="margin-top:10px">
                     <label for="nuevoProductoImagen">Imagen (opcional)</label>
                     <input type="file" id="nuevoProductoImagen" accept="image/*">
+                    <p class="help-block">Las fotos grandes se optimizan automáticamente (máx. 1080 px y 2 MB).</p>
                     <img id="nuevoProductoImagenPreview" alt="Vista previa"
                         style="display:none;max-height:120px;max-width:100%;margin-top:8px;border-radius:4px">
                 </div>

@@ -17,6 +17,10 @@ para que cada una haga lo suyo (agregar al carrito o a la compra).
 
   var $btnGuardar = $('#btnGuardarProductoPOS');
   var $error = $('#nuevoProductoError');
+  var imagenProcesadaRapida = null;
+  var urlVistaPreviaRapida = null;
+  var procesandoImagenRapida = false;
+  var versionImagenRapida = 0;
 
   /* ---------- PRESENTACIONES (opcional) ---------- */
 
@@ -72,6 +76,11 @@ para que cada una haga lo suyo (agregar al carrito o a la compra).
   /* ---------- ABRIR / LIMPIAR ---------- */
 
   $('#btnNuevoProductoPOS').on('click', function () {
+    versionImagenRapida++;
+    procesandoImagenRapida = false;
+    imagenProcesadaRapida = null;
+    if (urlVistaPreviaRapida) URL.revokeObjectURL(urlVistaPreviaRapida);
+    urlVistaPreviaRapida = null;
     $('#nuevoProductoNombre, #nuevoProductoPrecio').val('');
     $('#nuevoProductoBarras').val('');
     $('#nuevoProductoPrecioCompra').val('0');
@@ -115,25 +124,47 @@ para que cada una haga lo suyo (agregar al carrito o a la compra).
   });
 
   $('#nuevoProductoImagen').on('change', function () {
-    var archivo = this.files && this.files[0];
+    var input = this;
+    var archivo = input.files && input.files[0];
     var $img = $('#nuevoProductoImagenPreview');
     if (!archivo) {
+      versionImagenRapida++;
+      imagenProcesadaRapida = null;
+      procesandoImagenRapida = false;
+      if (urlVistaPreviaRapida) URL.revokeObjectURL(urlVistaPreviaRapida);
+      urlVistaPreviaRapida = null;
       $img.hide().removeAttr('src');
       return;
     }
-    if (!/^image\//.test(archivo.type)) {
-      $error.text('El archivo debe ser una imagen.');
-      $(this).val('');
+
+    var version = ++versionImagenRapida;
+    imagenProcesadaRapida = null;
+    if (urlVistaPreviaRapida) URL.revokeObjectURL(urlVistaPreviaRapida);
+    urlVistaPreviaRapida = null;
+    procesandoImagenRapida = true;
+    prepararImagenProducto(archivo).then(function (imagenLista) {
+      if (version !== versionImagenRapida) return;
+      imagenProcesadaRapida = imagenLista;
+      urlVistaPreviaRapida = URL.createObjectURL(imagenLista);
+      $img.attr('src', urlVistaPreviaRapida).show();
+    }).catch(function (error) {
+      if (version !== versionImagenRapida) return;
+      $error.text(error.message || 'No se pudo preparar la imagen.');
+      input.value = '';
       $img.hide().removeAttr('src');
-      return;
-    }
-    $img.attr('src', URL.createObjectURL(archivo)).show();
+    }).then(function () {
+      if (version === versionImagenRapida) procesandoImagenRapida = false;
+    });
   });
 
   /* ---------- GUARDAR ---------- */
 
   $btnGuardar.on('click', function () {
     if (w.POS_PUEDE_CREAR_PRODUCTO !== true) return;
+    if (procesandoImagenRapida) {
+      $error.text('Espera a que termine de preparar la imagen.');
+      return;
+    }
 
     var $btn = $(this);
     $error.text('');
@@ -177,7 +208,8 @@ para que cada una haga lo suyo (agregar al carrito o a la compra).
     fd.append('presentaciones', JSON.stringify(presentaciones));
     var inputImagen = $('#nuevoProductoImagen')[0];
     if (inputImagen && inputImagen.files && inputImagen.files[0]) {
-      fd.append('imagen', inputImagen.files[0]);
+      fd.append('imagen', imagenProcesadaRapida || inputImagen.files[0],
+        (imagenProcesadaRapida || inputImagen.files[0]).name);
     }
 
     $.ajax({

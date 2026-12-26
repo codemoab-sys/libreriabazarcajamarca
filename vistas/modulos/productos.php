@@ -373,7 +373,9 @@ MODAL PRODUCTO (crear / editar)
                                 </div>
                                 <input type="file" name="imagen" id="productoImagen" accept="image/jpeg,image/png,image/webp"
                                     style="margin-top:8px">
-                                <p class="help-block">JPG, PNG o WebP. Máximo 2 MB.</p>
+                                <p class="help-block">
+                                    JPG, PNG o WebP. Fotos grandes: optimización automática a máx. 1080 px y 2 MB.
+                                </p>
                                 <p class="text-danger" data-error="imagen"></p>
                                 <button type="button" class="btn btn-xs btn-warning" id="btnQuitarImagen"
                                     style="display:none">
@@ -391,8 +393,8 @@ MODAL PRODUCTO (crear / editar)
                                     <i class="fa fa-plus"></i> Agregar imagen
                                 </button>
                                 <p class="help-block">
-                                    Máximo 8 imágenes de 2 MB. La imagen marcada como portada es la que
-                                    se muestra en el catálogo y en el punto de venta.
+                                    Máximo 8 imágenes; las fotos grandes se optimizan a máx. 1080 px y 2 MB.
+                                    La imagen marcada como portada se muestra en el catálogo y en el punto de venta.
                                 </p>
                             </div>
                         </div>

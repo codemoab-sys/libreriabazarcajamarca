@@ -367,7 +367,10 @@ Options -ExecCGI -Indexes
 
 ## 7. Configuración de imágenes
 
-- **Tamaño máximo por imagen:** 2 MB.
+- **Tamaño máximo procesado por imagen:** 2 MB. Si se selecciona una foto más
+  pesada, el navegador la optimiza antes de enviarla: limita el lado mayor a
+  1080 px y la recodifica como JPEG de alta calidad. El servidor la convierte a
+  WebP si está disponible. La imagen original se conserva en el teléfono o equipo.
 - **Formatos aceptados:** JPG, PNG y WebP (validados con `fileinfo`, no con el
   MIME que declara el navegador).
 - **Formato de salida:** WebP cuando el servidor lo soporta; en caso

@@ -21,6 +21,9 @@ MODULO: PRODUCTOS
 
   var $form = $('#formProducto');
   var temporalURL = null;
+  var imagenProcesada = null;
+  var procesandoImagen = false;
+  var versionProcesamientoImagen = 0;
 
   function escapar(texto) {
     return String(texto === null || texto === undefined ? '' : texto)
@@ -292,12 +295,6 @@ MODULO: PRODUCTOS
       return;
     }
 
-    if (archivo.size > 2 * 1024 * 1024) {
-      input.value = '';
-      alertaError('La imagen supera el tamaño máximo de 2 MB.');
-      return;
-    }
-
     if (subiendoImagenDesdeModal) {
       input.value = '';
       return;
@@ -307,71 +304,78 @@ MODULO: PRODUCTOS
     formData.append('accion', 'subirImagen');
     formData.append('id', productoImagenModalId);
     formData.append('_token', window.CSRF_TOKEN);
-    formData.append('imagen', archivo);
 
     subiendoImagenDesdeModal = true;
     $('#btnImagenDesdeArchivos, #btnTomarFotoProducto').prop('disabled', true);
 
-    $.ajax({
-      url: 'ajax/productos.ajax.php',
-      method: 'POST',
-      dataType: 'json',
-      data: formData,
-      contentType: false,
-      processData: false
-    }).done(function (r) {
-      if (!r || !r.ok || !r.id) {
-        alertaError((r && r.msg) || 'No se pudo subir la imagen.');
-        return;
-      }
-
-      postAccion({
-        accion: 'marcarPrincipal',
-        id_imagen: r.id,
-        id: productoImagenModalId
-      }).done(function (principal) {
-        if (!principal || !principal.ok) {
-          pintarGaleria(r.imagenes);
-          alertaError((principal && principal.msg) ||
-            'La imagen se subió, pero no se pudo establecer como portada.');
+    prepararImagenProducto(archivo).then(function (imagenLista) {
+      formData.append('imagen', imagenLista, imagenLista.name);
+      $.ajax({
+        url: 'ajax/productos.ajax.php',
+        method: 'POST',
+        dataType: 'json',
+        data: formData,
+        contentType: false,
+        processData: false
+      }).done(function (r) {
+        if (!r || !r.ok || !r.id) {
+          alertaError((r && r.msg) || 'No se pudo subir la imagen.');
           return;
         }
 
-        var imagenPrincipal = (principal.imagenes || []).filter(function (imagen) {
-          return parseInt(imagen.principal, 10) === 1;
-        })[0];
-
-        if (!imagenPrincipal) {
-          alertaError('La imagen se guardó, pero no se pudo actualizar la vista previa.');
-          return;
-        }
-
-        var ruta = imagenPrincipal.ruta;
-        $('#imagenAmpliada').attr('src', ruta);
-        $('#tablaProductos img[data-img-full]').each(function () {
-          var $imagen = $(this);
-          var idFila = parseInt($imagen.attr('data-producto-id'), 10);
-          if (idFila === productoImagenModalId) {
-            $imagen.attr('data-img-full', ruta).attr('src', imagenPrincipal.thumb || ruta);
+        postAccion({
+          accion: 'marcarPrincipal',
+          id_imagen: r.id,
+          id: productoImagenModalId
+        }).done(function (principal) {
+          if (!principal || !principal.ok) {
+            pintarGaleria(r.imagenes);
+            alertaError((principal && principal.msg) ||
+              'La imagen se subió, pero no se pudo establecer como portada.');
+            return;
           }
+
+          var imagenPrincipal = (principal.imagenes || []).filter(function (imagen) {
+            return parseInt(imagen.principal, 10) === 1;
+          })[0];
+
+          if (!imagenPrincipal) {
+            alertaError('La imagen se guardó, pero no se pudo actualizar la vista previa.');
+            return;
+          }
+
+          var ruta = imagenPrincipal.ruta;
+          $('#imagenAmpliada').attr('src', ruta);
+          $('#tablaProductos img[data-img-full]').each(function () {
+            var $imagen = $(this);
+            var idFila = parseInt($imagen.attr('data-producto-id'), 10);
+            if (idFila === productoImagenModalId) {
+              $imagen.attr('data-img-full', ruta).attr('src', imagenPrincipal.thumb || ruta);
+            }
+          });
+
+          if (parseInt($('#productoId').val(), 10) === productoImagenModalId) {
+            $('#productoImagenActual').val(ruta);
+            $('#previewImagen').attr('src', imagenPrincipal.thumb || ruta);
+            $('#btnQuitarImagen').show();
+            pintarGaleria(principal.imagenes);
+          }
+
+          cargarProductos();
+          alertaExito('Imagen actualizada correctamente.', 1400);
+        }).fail(function (xhr) {
+          pintarGaleria(r.imagenes);
+          alertaError(respuesta(xhr).msg || 'La imagen se subió, pero no se pudo establecer como portada.');
         });
-
-        if (parseInt($('#productoId').val(), 10) === productoImagenModalId) {
-          $('#productoImagenActual').val(ruta);
-          $('#previewImagen').attr('src', imagenPrincipal.thumb || ruta);
-          $('#btnQuitarImagen').show();
-          pintarGaleria(principal.imagenes);
-        }
-
-        cargarProductos();
-        alertaExito('Imagen actualizada correctamente.', 1400);
       }).fail(function (xhr) {
-        pintarGaleria(r.imagenes);
-        alertaError(respuesta(xhr).msg || 'La imagen se subió, pero no se pudo establecer como portada.');
+        alertaError(respuesta(xhr).msg || 'No se pudo subir la imagen.');
+      }).always(function () {
+        input.value = '';
+        subiendoImagenDesdeModal = false;
+        $('#btnImagenDesdeArchivos, #btnTomarFotoProducto').prop('disabled', false);
       });
-    }).fail(function (xhr) {
-      alertaError(respuesta(xhr).msg || 'No se pudo subir la imagen.');
-    }).always(function () {
+    }).catch(function (error) {
+      alertaError(error.message || 'No se pudo preparar la imagen.');
       input.value = '';
       subiendoImagenDesdeModal = false;
       $('#btnImagenDesdeArchivos, #btnTomarFotoProducto').prop('disabled', false);
@@ -394,6 +398,11 @@ MODULO: PRODUCTOS
   }
 
   function prepararModal() {
+    versionProcesamientoImagen++;
+    procesandoImagen = false;
+    imagenProcesada = null;
+    if (temporalURL) URL.revokeObjectURL(temporalURL);
+    temporalURL = null;
     limpiarErrores();
     $form[0].reset();
     $('#previewImagen').attr('src', DEFECTO);
@@ -526,32 +535,38 @@ MODULO: PRODUCTOS
     var id = parseInt($('#productoId').val(), 10);
     if (!id || !input.files || !input.files.length) return;
 
-    var formData = new FormData();
-    formData.append('accion', 'subirImagen');
-    formData.append('id', id);
-    formData.append('_token', window.CSRF_TOKEN);
-    formData.append('imagen', input.files[0]);
-
     var $btn = $('#btnAgregarImagen').prop('disabled', true)
       .html('<i class="fa fa-spinner fa-spin"></i> Subiendo...');
 
-    $.ajax({
-      url: 'ajax/productos.ajax.php',
-      method: 'POST',
-      dataType: 'json',
-      data: formData,
-      contentType: false,
-      processData: false
-    }).done(function (r) {
-      if (!r || !r.ok) {
-        alertaError((r && r.msg) || 'No se pudo subir la imagen.');
-        return;
-      }
-      pintarGaleria(r.imagenes);
-      alertaExito(r.msg || 'Imagen agregada.', 1200);
-    }).fail(function (xhr) {
-      alertaError(respuesta(xhr).msg || 'Error de conexion con el servidor.');
-    }).always(function () {
+    prepararImagenProducto(input.files[0]).then(function (imagenLista) {
+      var formData = new FormData();
+      formData.append('accion', 'subirImagen');
+      formData.append('id', id);
+      formData.append('_token', window.CSRF_TOKEN);
+      formData.append('imagen', imagenLista, imagenLista.name);
+
+      $.ajax({
+        url: 'ajax/productos.ajax.php',
+        method: 'POST',
+        dataType: 'json',
+        data: formData,
+        contentType: false,
+        processData: false
+      }).done(function (r) {
+        if (!r || !r.ok) {
+          alertaError((r && r.msg) || 'No se pudo subir la imagen.');
+          return;
+        }
+        pintarGaleria(r.imagenes);
+        alertaExito(r.msg || 'Imagen agregada.', 1200);
+      }).fail(function (xhr) {
+        alertaError(respuesta(xhr).msg || 'Error de conexion con el servidor.');
+      }).always(function () {
+        input.value = '';
+        $btn.prop('disabled', false).html('<i class="fa fa-plus"></i> Agregar imagen');
+      });
+    }).catch(function (error) {
+      alertaError(error.message || 'No se pudo preparar la imagen.');
       input.value = '';
       $btn.prop('disabled', false).html('<i class="fa fa-plus"></i> Agregar imagen');
     });
@@ -708,23 +723,48 @@ MODULO: PRODUCTOS
   /* ---------- PREVIEW IMAGEN LOCAL ---------- */
 
   $('#productoImagen').on('change', function () {
-    var archivo = this.files && this.files[0];
+    var input = this;
+    var archivo = input.files && input.files[0];
     if (!archivo) return;
-    if (archivo.size > 2 * 1024 * 1024) {
-      alertaError('La imagen supera el tamaño máximo de 2 MB.');
-      this.value = '';
+
+    var version = ++versionProcesamientoImagen;
+    imagenProcesada = null;
+    if (archivo.type && !/^image\/(jpeg|png|webp)$/.test(archivo.type)) {
+      alertaError('Formato no permitido. Usa JPG, PNG o WebP.');
+      input.value = '';
+      procesandoImagen = false;
+      $('#btnGuardarProducto').prop('disabled', false);
       return;
     }
-    if (temporalURL) URL.revokeObjectURL(temporalURL);
-    temporalURL = URL.createObjectURL(archivo);
-    $('#previewImagen').attr('src', temporalURL);
-    $('#btnQuitarImagen').show();
+
+    procesandoImagen = true;
+    $('#btnGuardarProducto').prop('disabled', true);
+    prepararImagenProducto(archivo).then(function (imagenLista) {
+      if (version !== versionProcesamientoImagen) return;
+      imagenProcesada = imagenLista;
+      if (temporalURL) URL.revokeObjectURL(temporalURL);
+      temporalURL = URL.createObjectURL(imagenLista);
+      $('#previewImagen').attr('src', temporalURL);
+      $('#btnQuitarImagen').show();
+    }).catch(function (error) {
+      if (version !== versionProcesamientoImagen) return;
+      alertaError(error.message || 'No se pudo preparar la imagen.');
+      input.value = '';
+    }).then(function () {
+      if (version !== versionProcesamientoImagen) return;
+      procesandoImagen = false;
+      $('#btnGuardarProducto').prop('disabled', false);
+    });
   });
 
   $('#btnQuitarImagen').on('click', function () {
+    versionProcesamientoImagen++;
+    procesandoImagen = false;
+    imagenProcesada = null;
     $('#productoImagenActual').val('');
     $('#previewImagen').attr('src', DEFECTO);
     $('#productoImagen').val('');
+    $('#btnGuardarProducto').prop('disabled', false);
     $(this).hide();
   });
 
@@ -732,12 +772,20 @@ MODULO: PRODUCTOS
 
   $form.on('submit', function (e) {
     e.preventDefault();
+    if (procesandoImagen) {
+      alertaAdvertencia('Espera a que termine de preparar la imagen.');
+      return;
+    }
     limpiarErrores();
 
     var btn = $('#btnGuardarProducto');
     btn.prop('disabled', true).text('Guardando...');
 
     var formData = new FormData($form[0]);
+    formData.delete('imagen');
+    if (imagenProcesada) {
+      formData.append('imagen', imagenProcesada, imagenProcesada.name);
+    }
     formData.append('presentaciones', JSON.stringify(recolectarPresentaciones()));
 
     $.ajax({

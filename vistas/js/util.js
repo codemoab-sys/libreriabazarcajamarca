@@ -1,4 +1,137 @@
 /* ALERTAS */
+function prepararImagenProducto(archivo) {
+  var maxBytes = 2 * 1024 * 1024;
+  var maxLado = 1080;
+  var formatos = /^image\/(jpeg|png|webp)$/;
+
+  if (!archivo) {
+    return Promise.reject(new Error('No se recibió ninguna imagen.'));
+  }
+  if (archivo.type && !formatos.test(archivo.type)) {
+    return Promise.reject(new Error('Formato no permitido. Usa JPG, PNG o WebP.'));
+  }
+  if (archivo.size <= maxBytes) {
+    return Promise.resolve(archivo);
+  }
+
+  function decodificar() {
+    return new Promise(function (resolve, reject) {
+      function usarElementoImagen() {
+        var url = URL.createObjectURL(archivo);
+        var imagen = new Image();
+        imagen.onload = function () {
+          URL.revokeObjectURL(url);
+          resolve({ imagen: imagen, ancho: imagen.naturalWidth, alto: imagen.naturalHeight });
+        };
+        imagen.onerror = function () {
+          URL.revokeObjectURL(url);
+          reject(new Error('No se pudo leer la imagen.'));
+        };
+        imagen.src = url;
+      }
+
+      if (typeof window.createImageBitmap === 'function') {
+        window.createImageBitmap(archivo).then(function (bitmap) {
+          resolve({ imagen: bitmap, ancho: bitmap.width, alto: bitmap.height });
+        }).catch(usarElementoImagen);
+      } else {
+        usarElementoImagen();
+      }
+    });
+  }
+
+  return decodificar().then(function (origen) {
+    return new Promise(function (resolve, reject) {
+      var ladoMayor = Math.max(origen.ancho, origen.alto);
+      if (!ladoMayor) {
+        if (typeof origen.imagen.close === 'function') origen.imagen.close();
+        reject(new Error('La imagen no tiene dimensiones válidas.'));
+        return;
+      }
+
+      var escala = Math.min(1, maxLado / ladoMayor);
+      var ancho = Math.max(1, Math.round(origen.ancho * escala));
+      var alto = Math.max(1, Math.round(origen.alto * escala));
+      var calidades = [0.94, 0.90, 0.86, 0.82];
+      var indiceCalidad = 0;
+      var tipo = 'image/jpeg';
+      var canvas = document.createElement('canvas');
+      var terminado = false;
+
+      function finalizar(error, archivoPreparado) {
+        if (terminado) return;
+        terminado = true;
+        if (typeof origen.imagen.close === 'function') origen.imagen.close();
+        if (error) reject(error);
+        else resolve(archivoPreparado);
+      }
+
+      function dibujar() {
+        canvas.width = ancho;
+        canvas.height = alto;
+        var contexto = canvas.getContext('2d');
+        if (!contexto) throw new Error('No se pudo preparar la imagen.');
+        contexto.fillStyle = '#fff';
+        contexto.fillRect(0, 0, ancho, alto);
+        contexto.drawImage(origen.imagen, 0, 0, ancho, alto);
+      }
+
+      function codificar() {
+        try {
+          canvas.toBlob(function (blob) {
+            if (!blob) {
+              finalizar(new Error('No se pudo comprimir la imagen.'));
+              return;
+            }
+            if (blob.size <= maxBytes) {
+              try {
+                var base = (archivo.name || 'imagen').replace(/\.[^.]+$/, '') || 'imagen';
+                finalizar(null, new File([blob], base + '.jpg', {
+                  type: tipo,
+                  lastModified: Date.now()
+                }));
+              } catch (error) {
+                finalizar(error);
+              }
+              return;
+            }
+            if (indiceCalidad < calidades.length - 1) {
+              indiceCalidad++;
+            } else {
+              var ladoActual = Math.max(ancho, alto);
+              if (ladoActual <= 540) {
+                finalizar(new Error('No se pudo reducir la imagen al tamaño permitido.'));
+                return;
+              }
+              var nuevoLado = Math.max(540, Math.floor(ladoActual * 0.85));
+              var factor = nuevoLado / ladoActual;
+              ancho = Math.max(1, Math.round(ancho * factor));
+              alto = Math.max(1, Math.round(alto * factor));
+              indiceCalidad = 0;
+              try {
+                dibujar();
+              } catch (error) {
+                finalizar(error);
+                return;
+              }
+            }
+            codificar();
+          }, tipo, calidades[indiceCalidad]);
+        } catch (error) {
+          finalizar(error);
+        }
+      }
+
+      try {
+        dibujar();
+        codificar();
+      } catch (error) {
+        finalizar(error);
+      }
+    });
+  });
+}
+
 function alerta(title, icon, timer) {
   var opts = { title: title, icon: icon || 'success' };
   if (timer) { opts.timer = timer; opts.showConfirmButton = false; }
