@@ -21,16 +21,6 @@
         ["label" => "PRINCIPAL"],
         ["url" => "principal", "icon" => "fa-home", "text" => "Inicio", "roles" => ["*"]],
 
-        ["label" => "CATÁLOGO"],
-        ["url" => "productos", "icon" => "fa-th", "text" => "Productos", "roles" => ["SuperAdministrador", "Administrador", "Almacen"]],
-        ["url" => "importar_productos", "icon" => "fa-upload", "text" => "Importar productos",
-         "roles" => ["SuperAdministrador", "Administrador", "Almacen"]],
-        ["url" => "categorias", "icon" => "fa-sort", "text" => "Categorías", "roles" => ["SuperAdministrador", "Administrador"]],
-
-        ["label" => "COMERCIAL"],
-        ["url" => "clientes", "icon" => "fa-users", "text" => "Clientes", "roles" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"]],
-        ["url" => "proveedores", "icon" => "fa-truck", "text" => "Proveedores", "roles" => ["SuperAdministrador", "Administrador", "Almacen"]],
-
         ["label" => "VENTAS"],
         ["url" => "pos", "icon" => "fa-shopping-cart", "text" => "Punto de venta",
          "roles" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"]],
@@ -38,6 +28,14 @@
          "roles" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"]],
         ["url" => "comprobantes", "icon" => "fa-file-text-o", "text" => "Comprobantes",
          "roles" => ["SuperAdministrador", "Administrador", "Caja", "Ventas"]],
+
+        ["label" => "CATÁLOGO"],
+        ["url" => "productos", "icon" => "fa-th", "text" => "Productos", "roles" => ["SuperAdministrador", "Administrador", "Almacen"]],
+        ["url" => "categorias", "icon" => "fa-sort", "text" => "Categorías", "roles" => ["SuperAdministrador", "Administrador"]],
+
+        ["label" => "COMERCIAL"],
+        ["url" => "clientes", "icon" => "fa-users", "text" => "Clientes", "roles" => ["SuperAdministrador", "Administrador", "Ventas", "Caja"]],
+        ["url" => "proveedores", "icon" => "fa-truck", "text" => "Proveedores", "roles" => ["SuperAdministrador", "Administrador", "Almacen"]],
 
         ["label" => "INVENTARIO"],
         ["url" => "compras", "icon" => "fa-shopping-basket", "text" => "Compras", "roles" => ["SuperAdministrador", "Administrador", "Almacen"]],
