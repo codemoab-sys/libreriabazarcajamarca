@@ -769,6 +769,7 @@ html[data-theme="dark"] #cuerpoVerVenta .text-red {
 }
 
 .pos-carrito .table {
+  width: max-content;
   min-width: 470px;
   margin-bottom: 0;
 }
@@ -787,6 +788,7 @@ html[data-theme="dark"] #cuerpoVerVenta .text-red {
 }
 
 .pos-carrito .table input {
+  width: 82px;
   min-width: 58px;
 }
 

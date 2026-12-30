@@ -217,7 +217,7 @@ MODULO: PUNTO DE VENTA (POS)
                         ? '<br><button type="button" class="btn btn-xs btn-default btnAgregarPresentacionPOS" ' +
                           'data-id="' + p.id + '" style="margin-top:3px" ' +
                           'title="Agregar presentacion a este producto">' +
-                          '<i class="fa fa-plus"></i> Presentacion</button>'
+                          '<i class="fa fa-plus"></i> Pres.</button>'
                         : '')) +
                     '<small class="' + (sinStock ? 'text-red' : 'text-muted') + '">' +
                       (Number(p.stock) < 0
