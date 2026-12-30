@@ -1129,6 +1129,16 @@ en localStorage (ver tema.js).
 .content-wrapper.letra-grande .box-title {
   font-size: inherit;
 }
+
+.content-wrapper .table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.content-wrapper .table-responsive > .table {
+  min-width: max-content;
+}
+
 #btnLetraNormal.active,
 #btnLetraGrandeGlobal.active {
   box-shadow: 0 0 0 3px rgba(60, 141, 187, 0.45);

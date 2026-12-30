@@ -215,6 +215,13 @@ if ($rutaActual === "ticket_pdf") {
         <?php if ($rutaActual !== "pos") include "modulos/footer.php"; ?>
 
     </div>
+    <script>
+        $('.content-wrapper .table').each(function () {
+            if (!$(this).closest('.table-responsive').length) {
+                $(this).wrap('<div class="table-responsive"></div>');
+            }
+        });
+    </script>
     <?php else: ?>
     <?php include "modulos/login.php"; ?>
     <?php endif; ?>
