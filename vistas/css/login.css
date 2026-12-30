@@ -211,6 +211,10 @@
 
 @media (max-width: 480px) and (max-height: 560px) {
   .login-page {
-    align-items: flex-start;
+    align-items: center;
+  }
+
+  .login-wrapper {
+    margin: auto 0;
   }
 }
