@@ -55,15 +55,28 @@ class ControladorTicketPdf
         $host = strtolower((string)($partes["host"] ?? ""));
         $hostNubeFact = $host === "nubefact.com"
             || preg_match('/\.nubefact\.com$/', $host);
-        if (
-            !filter_var($url, FILTER_VALIDATE_URL)
-            || strtolower((string)($partes["scheme"] ?? "")) !== "https"
-            || !$hostNubeFact
-            || isset($partes["user"])
-            || isset($partes["pass"])
-            || (isset($partes["port"]) && (int)$partes["port"] !== 443)
-        ) {
-            return ["ok" => false, "msg" => "NubeFact no devolvio un enlace valido para este archivo."];
+        $esquema = strtolower((string)($partes["scheme"] ?? ""));
+        $puerto = isset($partes["port"]) ? (int)$partes["port"] : null;
+        $puertoValido = ($esquema === "https" && ($puerto === null || $puerto === 443))
+            || ($esquema === "http" && ($puerto === null || $puerto === 80));
+        if (!filter_var($url, FILTER_VALIDATE_URL)) {
+            return ["ok" => false, "msg" => "NubeFact devolvio una URL no valida para este archivo."];
+        }
+        if (!$hostNubeFact) {
+            return ["ok" => false, "msg" => "El enlace no pertenece a un dominio oficial de NubeFact."];
+        }
+        if (isset($partes["user"]) || isset($partes["pass"])) {
+            return ["ok" => false, "msg" => "El enlace de NubeFact contiene credenciales no permitidas."];
+        }
+        if (!$puertoValido) {
+            return ["ok" => false, "msg" => "El enlace de NubeFact usa un protocolo o puerto no permitido."];
+        }
+
+        if ($esquema === "http") {
+            $url = "https://" . $host . ($partes["path"] ?? "");
+            if (isset($partes["query"])) {
+                $url .= "?" . $partes["query"];
+            }
         }
 
         return ["ok" => true, "url" => $url, "tipo" => $tipoArchivo, "numero" => $comprobante["serie"] . "-" . (int)$comprobante["numero"]];
