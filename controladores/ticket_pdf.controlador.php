@@ -15,6 +15,60 @@ comprobante tributario: no se envia a NubeFact.
 
 class ControladorTicketPdf
 {
+    static public function ctrUrlArchivo($idVenta, $tipoArchivo)
+    {
+        $tipoArchivo = strtolower(trim((string)$tipoArchivo));
+        if (!in_array($tipoArchivo, ["pdf", "xml", "cdr"], true)) {
+            return ["ok" => false, "msg" => "Tipo de archivo no valido."];
+        }
+
+        $respuesta = ControladorPOS::ctrTicket((int)$idVenta);
+        if (!$respuesta["ok"]) {
+            return ["ok" => false, "msg" => $respuesta["msg"] ?? "El ticket solicitado no existe."];
+        }
+
+        $venta = $respuesta["venta"];
+        if (!in_array(strtoupper((string)($venta["tipo_comprobante"] ?? "")), ["BOLETA", "FACTURA"], true)) {
+            return ["ok" => false, "msg" => "La venta no tiene un comprobante electronico."];
+        }
+
+        $comprobante = $venta["comprobante"] ?? null;
+        if (!is_array($comprobante)) {
+            return ["ok" => false, "msg" => "El comprobante electronico aun no esta disponible."];
+        }
+
+        $url = trim((string)($comprobante["enlace_del_" . $tipoArchivo] ?? ""));
+        if ($tipoArchivo === "pdf" && $url === "") {
+            $enlace = trim((string)($comprobante["enlace"] ?? ""));
+            $esquema = strtolower((string)parse_url($enlace, PHP_URL_SCHEME));
+            if (filter_var($enlace, FILTER_VALIDATE_URL) && $esquema === "https") {
+                $posicionParametros = strcspn($enlace, "?#");
+                $ruta = substr($enlace, 0, $posicionParametros);
+                if (!preg_match('/\.pdf$/i', $ruta)) {
+                    $ruta .= ".pdf";
+                }
+                $url = $ruta . substr($enlace, $posicionParametros);
+            }
+        }
+
+        $partes = parse_url($url);
+        $host = strtolower((string)($partes["host"] ?? ""));
+        $hostNubeFact = $host === "nubefact.com"
+            || preg_match('/\.nubefact\.com$/', $host);
+        if (
+            !filter_var($url, FILTER_VALIDATE_URL)
+            || strtolower((string)($partes["scheme"] ?? "")) !== "https"
+            || !$hostNubeFact
+            || isset($partes["user"])
+            || isset($partes["pass"])
+            || (isset($partes["port"]) && (int)$partes["port"] !== 443)
+        ) {
+            return ["ok" => false, "msg" => "NubeFact no devolvio un enlace valido para este archivo."];
+        }
+
+        return ["ok" => true, "url" => $url, "tipo" => $tipoArchivo, "numero" => $comprobante["serie"] . "-" . (int)$comprobante["numero"]];
+    }
+
     /* Los comprobantes electronicos reutilizan el PDF de NubeFact; las notas
        generan el PDF interno solo cuando se solicita esta ruta. */
     static public function ctrGenerar($idVenta)
@@ -32,29 +86,7 @@ class ControladorTicketPdf
         $venta = $respuesta["venta"];
         $tipoVenta = strtoupper((string)($venta["tipo_comprobante"] ?? "NOTA"));
         if (in_array($tipoVenta, ["BOLETA", "FACTURA"], true)) {
-            if (empty($venta["comprobante"])) {
-                return ["ok" => false, "msg" => "El comprobante electrónico todavía no está disponible en NubeFact."];
-            }
-            $urlPdf = trim((string)($venta["comprobante"]["enlace_del_pdf"] ?? ""));
-            $esquema = strtolower((string)parse_url($urlPdf, PHP_URL_SCHEME));
-            if (!filter_var($urlPdf, FILTER_VALIDATE_URL) || !in_array($esquema, ["http", "https"], true)) {
-                $enlace = trim((string)($venta["comprobante"]["enlace"] ?? ""));
-                $esquemaEnlace = strtolower((string)parse_url($enlace, PHP_URL_SCHEME));
-                if (!filter_var($enlace, FILTER_VALIDATE_URL) || !in_array($esquemaEnlace, ["http", "https"], true)) {
-                    return ["ok" => false, "msg" => "NubeFact no devolvió un enlace PDF para este comprobante."];
-                }
-                $posicionParametros = strcspn($enlace, "?#");
-                $rutaEnlace = substr($enlace, 0, $posicionParametros);
-                if (!preg_match('/\.pdf$/i', $rutaEnlace)) {
-                    $rutaEnlace .= ".pdf";
-                }
-                $urlPdf = $rutaEnlace . substr($enlace, $posicionParametros);
-            }
-            $esquemaPdf = strtolower((string)parse_url($urlPdf, PHP_URL_SCHEME));
-            if (!filter_var($urlPdf, FILTER_VALIDATE_URL) || !in_array($esquemaPdf, ["http", "https"], true)) {
-                return ["ok" => false, "msg" => "NubeFact devolvió un enlace PDF no válido."];
-            }
-            return ["ok" => true, "url" => $urlPdf];
+            return self::ctrUrlArchivo($idVenta, "pdf");
         }
 
         $empresa = $respuesta["empresa"];

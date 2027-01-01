@@ -262,6 +262,7 @@ if ($rutaActual === "ticket_pdf") {
     <script src="<?= versionarRecurso('vistas/js/inventario.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/pos.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/historial_ventas.js') ?>"></script>
+    <script src="<?= versionarRecurso('vistas/js/ticket.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/configuracion.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/reportes.js') ?>"></script>
     <script src="<?= versionarRecurso('vistas/js/comprobantes.js') ?>"></script>

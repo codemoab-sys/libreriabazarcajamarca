@@ -322,8 +322,10 @@ Una respuesta sin aceptación ni datos explícitos de error se conserva como
 `PENDIENTE` y se vuelve a consultar antes de permitir cualquier reenvío.
 El menú **Historial de ventas** muestra boletas, facturas y notas de venta, con
 filtros por tipo, estado y fecha. **Ver** abre la vista del documento: para
-boleta o factura muestra el PDF de NubeFact y sus enlaces disponibles; para una
-nota muestra el ticket interno en HTML. Descargar PDF en una nota es una acción
+boleta o factura muestra el PDF de NubeFact dentro de la página, permite
+previsualizar el XML y descargar el CDR; los archivos se obtienen desde el
+servidor para evitar las restricciones de inserción de NubeFact. Para una nota
+muestra el ticket interno en HTML. Descargar PDF en una nota es una acción
 manual; nunca se genera automáticamente por cada venta. Las notas no se envían
 a NubeFact ni a SUNAT.
 

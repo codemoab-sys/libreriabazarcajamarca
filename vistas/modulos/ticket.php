@@ -121,18 +121,22 @@ $numeroDocumento = $esComprobanteElectronico && is_array($comprobante)
         <div class="text-center no-print" style="margin-bottom:12px">
             <?php if ($esComprobanteElectronico): ?>
                 <?php if ($urlPdfNubeFact !== ""): ?>
-                <a href="<?= h($urlPdfNubeFact) ?>" target="_blank" rel="noopener noreferrer"
-                    class="btn btn-primary">
-                    <i class="fa fa-file-pdf-o"></i> Abrir PDF de NubeFact
-                </a>
+                <button type="button" class="btn btn-primary btn-archivo-nubefact"
+                    data-archivo="pdf">
+                    <i class="fa fa-file-pdf-o"></i> Ver PDF aquí
+                </button>
                 <?php endif; ?>
                 <?php if ($urlXmlNubeFact !== ""): ?>
-                <a href="<?= h($urlXmlNubeFact) ?>" target="_blank" rel="noopener noreferrer"
-                    class="btn btn-success"><i class="fa fa-file-code-o"></i> XML</a>
+                <button type="button" class="btn btn-success btn-archivo-nubefact"
+                    data-archivo="xml">
+                    <i class="fa fa-file-code-o"></i> Ver XML aquí
+                </button>
                 <?php endif; ?>
                 <?php if ($urlCdrNubeFact !== ""): ?>
-                <a href="<?= h($urlCdrNubeFact) ?>" target="_blank" rel="noopener noreferrer"
-                    class="btn btn-info"><i class="fa fa-file-archive-o"></i> CDR</a>
+                <a href="index.php?ruta=ticket_pdf&amp;id=<?= (int)$idVenta ?>&amp;archivo=cdr"
+                    class="btn btn-info">
+                    <i class="fa fa-file-archive-o"></i> Descargar CDR
+                </a>
                 <?php endif; ?>
             <?php else: ?>
             <button type="button" class="btn btn-primary" id="btnImprimirTicket">
@@ -165,13 +169,13 @@ $numeroDocumento = $esComprobanteElectronico && is_array($comprobante)
             </div>
             <?php endif; ?>
 
-            <?php if ($urlPdfNubeFact !== ""): ?>
-            <iframe class="pdf-nubefact" src="<?= h($urlPdfNubeFact) ?>"
+            <?php $archivoInicialNubeFact = $urlPdfNubeFact !== "" ? "pdf" : ($urlXmlNubeFact !== "" ? "xml" : ""); ?>
+            <?php if ($archivoInicialNubeFact !== ""): ?>
+            <iframe class="pdf-nubefact" id="visorComprobanteNubeFact"
+                data-id-venta="<?= (int)$idVenta ?>"
+                src="index.php?ruta=ticket_pdf&amp;id=<?= (int)$idVenta ?>&amp;archivo=<?= h($archivoInicialNubeFact) ?>"
                 title="<?= h($tituloDocumento) ?> <?= h($numeroDocumento) ?>"
                 referrerpolicy="no-referrer"></iframe>
-            <p class="text-muted no-print">
-                Si el PDF no se muestra aquí, usa «Abrir PDF de NubeFact».
-            </p>
             <?php else: ?>
             <div class="callout callout-warning">
                 <h4><?= is_array($comprobante) ? "PDF de NubeFact no disponible" : "Comprobante electrónico pendiente" ?></h4>
