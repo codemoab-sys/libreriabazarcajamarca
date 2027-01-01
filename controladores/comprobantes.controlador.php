@@ -380,6 +380,13 @@ class ControladorComprobantes
         } else {
             $estado = "ERROR";
             $desc = $envio["error"];
+            if (is_array($respuesta)) {
+                $campos = self::ctrCamposRespuesta($respuesta);
+                $enlace = $campos["enlace"];
+                $pdf = $campos["enlace_del_pdf"];
+                $xml = $campos["enlace_del_xml"];
+                $cdr = $campos["enlace_del_cdr"];
+            }
             if ($envio["http"] === 0) {
                 $estado = "SIN_RESPUESTA";
             }

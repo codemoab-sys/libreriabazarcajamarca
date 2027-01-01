@@ -54,7 +54,9 @@ class ControladorTicketPdf
         $partes = parse_url($url);
         $host = strtolower((string)($partes["host"] ?? ""));
         $hostNubeFact = $host === "nubefact.com"
-            || preg_match('/\.nubefact\.com$/', $host);
+            || preg_match('/\.nubefact\.com$/', $host)
+            || $host === "pse.pe"
+            || preg_match('/\.pse\.pe$/', $host);
         $esquema = strtolower((string)($partes["scheme"] ?? ""));
         $puerto = isset($partes["port"]) ? (int)$partes["port"] : null;
         $puertoValido = ($esquema === "https" && ($puerto === null || $puerto === 443))
